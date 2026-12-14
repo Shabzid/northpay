@@ -17,7 +17,7 @@ What an investor or bank can review, and its honest status.
 | 10 | Financial model | 🟡 In progress | [FINANCIALS.md](FINANCIALS.md) + `scripts/fundraising_model.py`; illustrative, to be rerun with pilot data |
 | 11 | Pitch deck | ✅ Ready | [PPTX](presentation/NorthPay-Fundraising-Presentation.pptx) · [PDF](presentation/NorthPay-Fundraising-Presentation.pdf) |
 | 12 | Investor one-pager | ✅ Ready | [PDF](presentation/NorthPay-Investor-One-Pager.pdf) |
-| 13 | Market sources | 🟡 In progress | [SOURCES.md](SOURCES.md); primary-document links to attach |
+| 13 | Market sources | ✅ Linked (checked 14 Dec 2026) | [SOURCES.md](SOURCES.md): Bangladesh Bank circulars and statistics tables, plus press; [S6] is a founder observation |
 | 14 | Bank partnership proposal | ✅ Ready | [BANK-PARTNERSHIP.md](BANK-PARTNERSHIP.md) |
 | 15 | Merchant letters of intent (LOIs) | ❌ Missing | None signed yet |
 | 16 | Bank correspondence | ❌ Missing | No signed bank partner; no correspondence filed |

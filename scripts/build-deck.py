@@ -233,17 +233,17 @@ def build_deck(path: Path) -> None:
     stat(s, M, Inches(2.0), cw, Inches(2.3), "Tk 15–20k",
          "POS terminal cost, plus 1–2% MDR", "[S6] market observation")
     stat(s, M + cw + Inches(0.3), Inches(2.0), cw, Inches(2.3), "~161k",
-         "POS terminals in Bangladesh, ~90% urban (Sep 2026)", "[S3] Bangladesh Bank")
-    stat(s, M, Inches(4.55), cw, Inches(2.3), "~239M",
+         "POS terminals in Bangladesh, ~87% urban (Sep 2026)", "[S3] Bangladesh Bank")
+    stat(s, M, Inches(4.55), cw, Inches(2.3), "~262M",
          "MFS accounts — digital money exists, card acceptance does not", "[S4] Bangladesh Bank")
     stat(s, M + cw + Inches(0.3), Inches(4.55), cw, Inches(2.3), "1 Jul 2026",
-         "Bangla QR mandatory for all merchants", "[S2] Bangladesh Bank")
+         "Bangla QR mandatory for all merchant QR payments", "[S2] Bangladesh Bank")
     picture(s, POSTER, Inches(8.13), Inches(2.0), Inches(4.6), Inches(4.6), name="No POS Machine Needed poster")
     footer(s, n)
     s.notes_slide.notes_text_frame.text = (
         "Most neighbourhood shops, cafés, pharmacies and f-commerce sellers still take cash only. "
         "Sources: POS cost Tk 15,000–20,000 + 1–2% MDR is a founder market observation [S6], not a "
-        "published statistic. ~161k POS terminals, ~90% urban, September 2026 [S3]. ~239M MFS "
+        "published statistic. ~161k POS terminals, ~87% urban, September 2026 [S3]. ~262M MFS "
         "accounts [S4]. Bangla QR mandatory from 1 July 2026 [S2]. See docs/SOURCES.md.")
 
     # 3 Solution
@@ -299,9 +299,9 @@ def build_deck(path: Path) -> None:
 
     # 5 Why now
     s = new(dark=True)
-    title(s, "Why now: Bangla QR becomes mandatory", "Every merchant needs a digital acceptance point in 2026", dark=True)
+    title(s, "Why now: Bangla QR becomes mandatory", "Merchant QR moved to one national standard in 2026", dark=True)
     steps = [("End-2025", "~9.63 lakh Bangla QR merchants; ~Tk 2,700 crore volume in 2025", "[S1]"),
-             ("1 Jul 2026", "Bangla QR mandatory for merchants", "[S2]"),
+             ("1 Jul 2026", "Bangla QR mandatory for all merchant QR payments", "[S2]"),
              ("1 Oct 2026", "Instant settlement for Bangla QR", "[S2]"),
              ("Next", "Cards next to QR on the same phone — NorthPay", "")]
     sw = Inches(2.85)
@@ -330,8 +330,8 @@ def build_deck(path: Path) -> None:
     title(s, "Market: sourced figures only", "No TAM claimed until it can be sourced — see docs/SOURCES.md")
     stats = [("~9.63 lakh", "Bangla QR merchants (end-2025)", "[S1]"),
              ("~Tk 2,700 cr", "Bangla QR volume in 2025", "[S1]"),
-             ("~161k", "POS terminals, ~90% urban (Sep 2026)", "[S3]"),
-             ("~239M", "MFS accounts", "[S4]"),
+             ("~161k", "POS terminals, ~87% urban (Sep 2026)", "[S3]"),
+             ("~262M", "MFS accounts", "[S4]"),
              ("1.15%", "NPSB MDR cap", "[S5]"),
              ("0%", "Bangla QR interchange; BB incentive 0.10% / 0.20% on ≤ Tk 2,000", "[S5]")]
     sw2, sh2 = Inches(3.8), Inches(2.15)
@@ -700,8 +700,8 @@ def build_one_pager(path: Path) -> None:
                        "or signed bank partner yet.</b>", p))
     s.append(Paragraph("Problem", h))
     s.append(Paragraph("Most small merchants still take cash only. A POS terminal costs ~Tk 15,000–20,000 plus "
-                       "1–2% MDR (market observation [S6]); Bangladesh's ~161,000 POS terminals are ~90% urban "
-                       "(Sep 2026) [S3], against ~239M MFS accounts [S4].", p))
+                       "1–2% MDR (market observation [S6]); Bangladesh's ~161,000 POS terminals are ~87% urban "
+                       "(Sep 2026) [S3], against ~262M MFS accounts [S4].", p))
     s.append(Paragraph("Solution", h))
     s.append(Paragraph("SoftPOS for Visa, Mastercard, UnionPay, TakaPay, Amex, Apple Pay, Google Pay and Samsung "
                        "Pay; Bangla QR; payment links. Bangla QR settles immediately, cards T+1, payout to bank or "
@@ -710,8 +710,8 @@ def build_one_pager(path: Path) -> None:
     s.append(tbl([["Figure", "Value", "Source"],
                   ["Bangla QR merchants / volume", "~9.63 lakh (end-2025) / ~Tk 2,700 cr (2025)", "[S1]"],
                   ["Bangla QR mandate", "Mandatory 1 Jul 2026; instant settlement 1 Oct 2026", "[S2]"],
-                  ["POS terminals", "~161k (Sep 2026), ~90% urban", "[S3]"],
-                  ["MFS accounts", "~239M", "[S4]"],
+                  ["POS terminals", "~161k (Sep 2026), ~87% urban", "[S3]"],
+                  ["MFS accounts", "~262M", "[S4]"],
                   ["Pricing rules", "NPSB MDR cap 1.15%; QR interchange 0% + BB incentive 0.10/0.20% (≤ Tk 2,000)", "[S5]"]],
                  [pw * 0.3, pw * 0.58, pw * 0.12]))
     s.append(Paragraph("The ask (scenarios — TBD by founder)", h))

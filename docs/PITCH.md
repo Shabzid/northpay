@@ -15,8 +15,8 @@ merchant portal and a bank console. This narrative follows the
 - Most small merchants still take **cash only**: neighbourhood shops, cafés, pharmacies,
   f-commerce sellers.
 - A POS terminal costs **~Tk 15,000–20,000 plus 1–2% MDR** *(market observation [S6])*.
-- Bangladesh has **~161,000 POS terminals, ~90% urban** (September 2026) *[S3]*, against
-  **~239 million MFS accounts** *[S4]*. Card acceptance does not reach the long tail.
+- Bangladesh has **~161,000 POS terminals, ~87% urban** (September 2026) *[S3]*, against
+  **~262 million MFS accounts** *[S4]*. Card acceptance does not reach the long tail.
 
 ## 2. Solution
 
@@ -44,8 +44,8 @@ Not yet done: MPoC-certified SDK integration, bank switch connection, live money
 
 ## 4. Why now
 
-- **Bangla QR is mandatory for merchants from 1 July 2026**, and instant settlement
-  starts 1 October 2026 *[S2]*. Every merchant needs a digital acceptance point now.
+- **Bangla QR is mandatory for all merchant QR payments from 1 July 2026**, and instant settlement
+  starts 1 October 2026 *[S2]*. Merchant QR now runs on one national standard.
 - ~9.63 lakh merchants already accept Bangla QR, with ~Tk 2,700 crore of volume in 2025
   *[S1]* — QR has trained merchants; cards on the same phone are the next step.
 - NFC Android phones are common, and certified SoftPOS SDKs make PCI MPoC achievable
@@ -57,8 +57,8 @@ Not yet done: MPoC-certified SDK integration, bank switch connection, live money
 |---|---|---|
 | Bangla QR merchants | ~9.63 lakh (end-2025) | [S1] |
 | Bangla QR volume | ~Tk 2,700 crore (2025) | [S1] |
-| POS terminals | ~161,000, ~90% urban (Sep 2026) | [S3] |
-| MFS accounts | ~239 million | [S4] |
+| POS terminals | ~161,000, ~87% urban (Sep 2026) | [S3] |
+| MFS accounts | ~262 million | [S4] |
 | Pricing rules | NPSB MDR cap 1.15%; QR interchange 0% + BB incentive 0.10% / 0.20% (≤ Tk 2,000) | [S5] |
 
 Beachhead: Dhaka cafés, pharmacies, grocery and fashion retail, f-commerce sellers.
