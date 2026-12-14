@@ -1,0 +1,558 @@
+// NorthPay data model.
+//
+// PCI MPoC / DSS boundary: NO column may hold a full PAN, Track 2 equivalent data, CVV/CVC, PIN block
+// or card expiry. Only maskedPan (first-6/last-4), panLast4 and a non-reversible panToken (HMAC) are
+// allowed. This is enforced by test/schema-pci.test.ts, which fails the build if a forbidden name appears.
+//
+// Money: every amount is BIGINT poisha (1 BDT = 100 poisha). Never DECIMAL/FLOAT.
+// Basis points (bps): 130 = 1.30%.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ───────────────────────────── Enums ─────────────────────────────
+
+enum MerchantStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+  REJECTED
+}
+
+enum TerminalStatus {
+  PENDING_ACTIVATION
+  ACTIVE
+  SUSPENDED
+  KILLED
+}
+
+enum AttestationStatus {
+  UNKNOWN
+  PASS
+  FAIL
+}
+
+enum TxnState {
+  INITIATED
+  AUTHORIZED
+  CAPTURED
+  VOIDED
+  REFUNDED
+  FAILED
+}
+
+enum TxnType {
+  SALE
+  REFUND
+}
+
+enum PaymentRail {
+  CONTACTLESS
+  BANGLA_QR
+}
+
+enum CardScheme {
+  VISA
+  MASTERCARD
+  UNIONPAY
+  TAKAPAY
+  AMEX
+  UNKNOWN
+}
+
+enum WalletType {
+  GOOGLE_PAY
+  APPLE_PAY
+  SAMSUNG_PAY
+}
+
+enum CvmMethod {
+  NO_CVM
+  ONLINE_PIN
+  CDCVM
+  SIGNATURE
+}
+
+enum SettlementCycle {
+  IMMEDIATE
+  T_PLUS_1
+}
+
+enum SettlementStatus {
+  PENDING
+  PROCESSING
+  PAID
+  FAILED
+}
+
+enum SettlementAccountType {
+  BANK
+  MFS
+}
+
+enum MfsProvider {
+  BKASH
+  NAGAD
+  ROCKET
+  UPAY
+  TAP
+}
+
+enum DisputeStatus {
+  OPEN
+  MERCHANT_RESPONDED
+  WON
+  LOST
+  CLOSED
+}
+
+enum LedgerAccountType {
+  ASSET
+  LIABILITY
+  REVENUE
+  EXPENSE
+  EQUITY
+}
+
+enum LedgerDirection {
+  DEBIT
+  CREDIT
+}
+
+enum JournalKind {
+  SALE_CAPTURE
+  SALE_VOID
+  REFUND
+  SETTLEMENT_PAYOUT
+  ADJUSTMENT
+}
+
+enum OtpPurpose {
+  TERMINAL_ACTIVATION
+  MERCHANT_LOGIN
+}
+
+enum AdminRole {
+  ACQUIRER_ADMIN
+  OPERATIONS
+  RISK
+  SUPPORT
+}
+
+enum MerchantUserRole {
+  OWNER
+  MANAGER
+  CASHIER
+}
+
+// ───────────────────────────── Merchants & eKYC ─────────────────────────────
+
+model Merchant {
+  id     String         @id @default(uuid()) @db.Uuid
+  /// Acquirer-assigned Merchant ID (MID), 15 chars, printed on receipts and sent to the switch.
+  mid    String         @unique @db.VarChar(15)
+  status MerchantStatus @default(PENDING)
+
+  legalName         String  @db.VarChar(140)
+  /// Shown to customers; EMVCo QR tag 59 (max 25).
+  tradeName         String  @db.VarChar(25)
+  tradeLicenseNo    String  @unique @db.VarChar(40)
+  tinNo             String  @db.VarChar(12)
+  binNo             String? @db.VarChar(13)
+  ownerName         String  @db.VarChar(100)
+  /// National ID: stored encrypted (AES-256-GCM, key in KMS) for KYC retention; only last 4 in clear.
+  ownerNidEncrypted Bytes
+  ownerNidLast4     String  @db.VarChar(4)
+  mobile            String  @db.VarChar(14)
+  email             String? @db.VarChar(254)
+  /// ISO 18245 Merchant Category Code.
+  mcc               String  @db.VarChar(4)
+  addressLine       String  @db.VarChar(200)
+  /// EMVCo QR tag 60 (max 15).
+  city              String  @db.VarChar(15)
+  district          String  @db.VarChar(40)
+  postalCode        String? @db.VarChar(4)
+
+  // Pricing (per-merchant MDR). schemeMdrOverrides: { "VISA": 120, "UNIONPAY": 100, ... }
+  cardMdrBps         Int    @default(130)
+  qrMdrBps           Int    @default(0)
+  schemeMdrOverrides Json?
+  /// Contactless CVM limit for this merchant; above it the terminal must collect PIN-on-glass / CDCVM.
+  cvmLimitPoisha     BigInt @default(500000)
+
+  approvedAt      DateTime?
+  approvedById    String?    @db.Uuid
+  approvedBy      AdminUser? @relation("MerchantApprovedBy", fields: [approvedById], references: [id])
+  rejectionReason String?
+  suspendedAt     DateTime?
+  suspendedReason String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  settlementAccounts SettlementAccount[]
+  terminals          Terminal[]
+  transactions       Transaction[]
+  settlements        Settlement[]
+  ledgerAccounts     LedgerAccount[]
+  disputes           Dispute[]
+  users              MerchantUser[]
+
+  @@index([status])
+}
+
+model SettlementAccount {
+  id         String                @id @default(uuid()) @db.Uuid
+  merchantId String                @db.Uuid
+  merchant   Merchant              @relation(fields: [merchantId], references: [id])
+  type       SettlementAccountType
+
+  accountName   String       @db.VarChar(100)
+  // BANK
+  bankName      String?      @db.VarChar(100)
+  branchName    String?      @db.VarChar(100)
+  /// 9-digit Bangladesh Bank routing number.
+  routingNumber String?      @db.VarChar(9)
+  // MFS
+  mfsProvider   MfsProvider?
+
+  /// Bank account / wallet number: encrypted at rest; masked copy for display.
+  accountNumberEncrypted Bytes
+  accountNumberMasked    String @db.VarChar(24)
+
+  isPrimary  Boolean   @default(true)
+  verifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  settlements Settlement[]
+
+  @@index([merchantId])
+}
+
+model MerchantUser {
+  id           String           @id @default(uuid()) @db.Uuid
+  merchantId   String           @db.Uuid
+  merchant     Merchant         @relation(fields: [merchantId], references: [id])
+  name         String           @db.VarChar(100)
+  mobile       String           @unique @db.VarChar(14)
+  email        String?          @unique @db.VarChar(254)
+  passwordHash String
+  role         MerchantUserRole @default(OWNER)
+  isActive     Boolean          @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+}
+
+model AdminUser {
+  id                  String    @id @default(uuid()) @db.Uuid
+  email               String    @unique @db.VarChar(254)
+  name                String    @db.VarChar(100)
+  passwordHash        String
+  role                AdminRole @default(OPERATIONS)
+  totpSecretEncrypted Bytes?
+  isActive            Boolean   @default(true)
+  lastLoginAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+
+  approvedMerchants Merchant[] @relation("MerchantApprovedBy")
+}
+
+// ───────────────────────────── Terminals ─────────────────────────────
+
+model Terminal {
+  id         String         @id @default(uuid()) @db.Uuid
+  /// Terminal ID (TID), 8 chars, sent to the switch and printed on receipts.
+  tid        String         @unique @db.VarChar(8)
+  merchantId String         @db.Uuid
+  merchant   Merchant       @relation(fields: [merchantId], references: [id])
+  status     TerminalStatus @default(PENDING_ACTIVATION)
+  label      String?        @db.VarChar(60)
+
+  /// One-time activation code issued after merchant approval (paired with an SMS OTP).
+  activationCode      String?   @unique @db.VarChar(8)
+  activationExpiresAt DateTime?
+  activatedAt         DateTime?
+
+  // Device binding (set on activation). deviceBindingHash = SHA-256(installId || devicePublicKey).
+  deviceBindingHash String? @unique @db.VarChar(64)
+  /// Base64 SPKI of the hardware-backed Keystore key that signs terminal requests.
+  devicePublicKey   String?
+  deviceModel       String? @db.VarChar(80)
+  osVersion         String? @db.VarChar(40)
+  appVersion        String? @db.VarChar(40)
+
+  attestationStatus  AttestationStatus @default(UNKNOWN)
+  /// Decoded Play Integrity verdict (deviceIntegrity, appIntegrity, accountDetails) — no PII.
+  attestationVerdict Json?
+  lastAttestedAt     DateTime?
+  lastSeenAt         DateTime?
+
+  /// Remote kill-switch: when set the backend refuses every request from this terminal.
+  killedAt     DateTime?
+  killedReason String?
+
+  /// Current open batch and System Trace Audit Number counter (ISO 8583 field 11).
+  batchNumber Int @default(1)
+  stanCounter Int @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  transactions  Transaction[]
+  otpChallenges OtpChallenge[]
+
+  @@index([merchantId])
+  @@index([status])
+}
+
+model OtpChallenge {
+  id          String     @id @default(uuid()) @db.Uuid
+  purpose     OtpPurpose
+  /// E.164 mobile the OTP was sent to.
+  target      String     @db.VarChar(14)
+  /// scrypt hash of the 6-digit code; the code itself is never stored.
+  codeHash    String
+  attempts    Int        @default(0)
+  maxAttempts Int        @default(5)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  terminalId  String?    @db.Uuid
+  terminal    Terminal?  @relation(fields: [terminalId], references: [id])
+  createdAt   DateTime   @default(now())
+
+  @@index([target, purpose])
+}
+
+// ───────────────────────────── Transactions ─────────────────────────────
+
+model Transaction {
+  id         String      @id @default(uuid()) @db.Uuid
+  type       TxnType     @default(SALE)
+  rail       PaymentRail
+  state      TxnState    @default(INITIATED)
+  merchantId String      @db.Uuid
+  merchant   Merchant    @relation(fields: [merchantId], references: [id])
+  terminalId String      @db.Uuid
+  terminal   Terminal    @relation(fields: [terminalId], references: [id])
+
+  /// Client-supplied idempotency key, unique per terminal: a retried request returns the original result.
+  idempotencyKey String @db.VarChar(128)
+  /// SHA-256 of the canonical request body: same key + different body => 422, never a second charge.
+  requestHash    String @db.VarChar(64)
+
+  amountPoisha BigInt
+  /// ISO 4217 numeric (050 = BDT).
+  currency     String @default("050") @db.VarChar(3)
+
+  // Switch / acquirer references
+  stan         String? @db.VarChar(6)
+  rrn          String? @db.VarChar(12)
+  authCode     String? @db.VarChar(6)
+  responseCode String? @db.VarChar(3)
+  acquirerRef  String? @db.VarChar(64)
+  batchNumber  Int?
+
+  // Card (CONTACTLESS) — post-kernel, PCI-safe data only
+  scheme           CardScheme?
+  walletType       WalletType?
+  maskedPan        String?     @db.VarChar(19)
+  panLast4         String?     @db.VarChar(4)
+  /// Non-reversible HMAC token of the PAN (for refund matching / velocity checks).
+  panToken         String?     @db.VarChar(128)
+  aid              String?     @db.VarChar(32)
+  applicationLabel String?     @db.VarChar(16)
+  tvr              String?     @db.VarChar(10)
+  cvm              CvmMethod?
+
+  // Bangla QR
+  /// Full EMVCo MPM payload (contains no cardholder data).
+  qrPayload          String?
+  /// Bill / reference number (EMVCo tag 62.05), used for NPSB Transaction Status Inquiry.
+  qrReference        String?   @unique @db.VarChar(25)
+  qrExpiresAt        DateTime?
+  /// Payer institution reported by NPSB TSI (bank / MFS name), not personal data.
+  qrPayerInstitution String?   @db.VarChar(60)
+
+  // Refund linkage
+  originalTransactionId String?       @db.Uuid
+  originalTransaction   Transaction?  @relation("Refunds", fields: [originalTransactionId], references: [id])
+  refunds               Transaction[] @relation("Refunds")
+  refundedAmountPoisha  BigInt        @default(0)
+
+  // Pricing snapshot at capture time (never recomputed retroactively)
+  mdrBps          Int?
+  vatBps          Int?
+  feePoisha       BigInt?
+  vatPoisha       BigInt?
+  netPoisha       BigInt?
+  settlementCycle SettlementCycle
+  settlementId    String?         @db.Uuid
+  settlement      Settlement?     @relation(fields: [settlementId], references: [id])
+
+  failureReason String?
+
+  initiatedAt  DateTime  @default(now())
+  authorizedAt DateTime?
+  capturedAt   DateTime?
+  voidedAt     DateTime?
+  refundedAt   DateTime?
+  failedAt     DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  events   TransactionEvent[]
+  journals Journal[]
+  disputes Dispute[]
+
+  @@unique([terminalId, idempotencyKey])
+  @@index([merchantId, initiatedAt])
+  @@index([state])
+  @@index([settlementId])
+  @@index([rrn])
+}
+
+/// Append-only audit trail of every state change (UPDATE/DELETE blocked by DB trigger).
+model TransactionEvent {
+  id            String      @id @default(uuid()) @db.Uuid
+  transactionId String      @db.Uuid
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  fromState     TxnState?
+  toState       TxnState
+  /// e.g. "terminal:<tid>", "admin:<id>", "system:settlement", "switch:sandbox"
+  actor         String      @db.VarChar(80)
+  reason        String?
+  metadata      Json?
+  createdAt     DateTime    @default(now())
+
+  @@index([transactionId, createdAt])
+}
+
+// ───────────────────────────── Double-entry ledger ─────────────────────────────
+
+model LedgerAccount {
+  id         String            @id @default(uuid()) @db.Uuid
+  /// Stable code, e.g. "SCHEME_RECEIVABLE", "MDR_FEE_INCOME", "MERCHANT_PAYABLE:<mid>".
+  code       String            @unique @db.VarChar(80)
+  name       String            @db.VarChar(120)
+  type       LedgerAccountType
+  currency   String            @default("050") @db.VarChar(3)
+  merchantId String?           @db.Uuid
+  merchant   Merchant?         @relation(fields: [merchantId], references: [id])
+  createdAt  DateTime          @default(now())
+
+  entries LedgerEntry[]
+
+  @@index([merchantId])
+}
+
+/// A balanced set of postings. Sum(DEBIT) == Sum(CREDIT) is enforced by a deferred DB constraint trigger.
+model Journal {
+  id             String       @id @default(uuid()) @db.Uuid
+  kind           JournalKind
+  /// Prevents double-posting the same business event (e.g. "capture:<txnId>").
+  idempotencyKey String       @unique @db.VarChar(128)
+  description    String       @db.VarChar(200)
+  transactionId  String?      @db.Uuid
+  transaction    Transaction? @relation(fields: [transactionId], references: [id])
+  settlementId   String?      @db.Uuid
+  settlement     Settlement?  @relation(fields: [settlementId], references: [id])
+  postedAt       DateTime     @default(now())
+
+  entries LedgerEntry[]
+
+  @@index([transactionId])
+  @@index([settlementId])
+}
+
+/// Immutable posting line. amountPoisha > 0 (CHECK); UPDATE/DELETE blocked by DB trigger.
+model LedgerEntry {
+  id           String          @id @default(uuid()) @db.Uuid
+  journalId    String          @db.Uuid
+  journal      Journal         @relation(fields: [journalId], references: [id])
+  accountId    String          @db.Uuid
+  account      LedgerAccount   @relation(fields: [accountId], references: [id])
+  direction    LedgerDirection
+  amountPoisha BigInt
+  createdAt    DateTime        @default(now())
+
+  @@index([accountId, createdAt])
+  @@index([journalId])
+}
+
+// ───────────────────────────── Settlement ─────────────────────────────
+
+model Settlement {
+  id                  String            @id @default(uuid()) @db.Uuid
+  merchantId          String            @db.Uuid
+  merchant            Merchant          @relation(fields: [merchantId], references: [id])
+  settlementAccountId String            @db.Uuid
+  settlementAccount   SettlementAccount @relation(fields: [settlementAccountId], references: [id])
+  cycle               SettlementCycle
+  status              SettlementStatus  @default(PENDING)
+  /// Business date (Asia/Dhaka) the batch covers.
+  businessDate        DateTime          @db.Date
+
+  txnCount     Int
+  grossPoisha  BigInt
+  refundPoisha BigInt @default(0)
+  feePoisha    BigInt
+  vatPoisha    BigInt
+  netPoisha    BigInt
+
+  /// BEFTN / NPSB / RTGS / MFS disbursement reference.
+  payoutReference String?   @db.VarChar(64)
+  paidAt          DateTime?
+  failureReason   String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  transactions Transaction[]
+  journals     Journal[]
+
+  @@index([merchantId, businessDate])
+  @@index([status])
+}
+
+// ───────────────────────────── Disputes & audit ─────────────────────────────
+
+model Dispute {
+  id               String        @id @default(uuid()) @db.Uuid
+  transactionId    String        @db.Uuid
+  transaction      Transaction   @relation(fields: [transactionId], references: [id])
+  merchantId       String        @db.Uuid
+  merchant         Merchant      @relation(fields: [merchantId], references: [id])
+  /// Scheme reason code, e.g. Visa "10.4", Mastercard "4837".
+  reasonCode       String        @db.VarChar(10)
+  reason           String        @db.VarChar(200)
+  status           DisputeStatus @default(OPEN)
+  amountPoisha     BigInt
+  respondBy        DateTime
+  merchantResponse String?
+  resolvedAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([merchantId, status])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actor     String   @db.VarChar(80)
+  action    String   @db.VarChar(80)
+  entity    String   @db.VarChar(40)
+  entityId  String?  @db.VarChar(64)
+  metadata  Json?
+  ip        String?  @db.VarChar(45)
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}

@@ -1,0 +1,30 @@
+# deps / build
+node_modules/
+dist/
+.next/
+coverage/
+*.tsbuildinfo
+
+# env & secrets — never commit
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pem
+google-services.json
+
+# android
+android-app/.gradle/
+android-app/build/
+android-app/**/build/
+android-app/local.properties
+android-app/.idea/
+*.apk
+*.aab
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/
