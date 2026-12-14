@@ -128,3 +128,13 @@ Ledger account names differ from the spec's, by design (the chart predates it): 
 | `lib/api.ts` with sandbox fallback on all 8 rails | Done (`lib/api.ts`, `lib/seed.ts`) |
 | `/pay/[reference]` hosted payment link with `qrcode.react` | Done |
 | `npm run lint` and `npm run build` with zero TypeScript errors | Passing (lint, `tsc --noEmit` and `next build`) |
+
+## Phase 5: documentation and end-to-end demo (§8)
+
+| Requirement | Status |
+|---|---|
+| `docs/ARCHITECTURE.md` with 4-layer and lifecycle Mermaid diagrams | Done: layer diagram, state machine, tap and Bangla QR sequences, clearing flow (all diagrams render) |
+| `docs/MPOC_INTEGRATION_GUIDE.md` | Done |
+| `docs/BD_COMPLIANCE_CHECKLIST.md` | Done, with each item marked built, go-live config or open |
+| Root `README.md` with exact commands to run everything and demo NFC cards + wallets and Bangla QR through authorisation → clearing → settlement | Done. `pnpm --filter @northpay/backend simulate` now covers Visa, Mastercard, UnionPay, TakaPay, Apple Pay, Google Pay and Samsung Pay, replay rejection, CVM limit vs PIN-on-Glass, Bangla QR with TSI and incentive, the clearing fee split, T+1 settlement and the ledger trial balance. |
+| **Gap found while writing the MPoC guide:** the tap screen always used the in-app sandbox PIN pad, so a certified SDK's PIN component would have been bypassed | **Fixed**: `SoftPosKernelAdapter.pinEntry` / `captureOnlinePin`; the certified adapter routes PIN entry to the SDK; `KernelPolicy` refuses a release kernel that leaves PIN entry to the app (`KernelPolicyTest`) |
