@@ -4,6 +4,8 @@ import {
   ActivationOtpRequest,
   AdminLoginRequest,
   MerchantLoginRequest,
+  MfaResendRequest,
+  MfaVerifyRequest,
   MerchantRegistrationRequest,
   TerminalActivationRequest,
 } from '@northpay/shared-types';
@@ -30,6 +32,21 @@ export async function publicRoutes(app: FastifyInstance, s: Services) {
   app.post('/v1/auth/merchant/login', async (req) => {
     const b = parse(MerchantLoginRequest, req.body);
     return s.auth.merchantLogin(b.mobile, b.password);
+  });
+
+  // Second step of sign-in: the `mfaToken` from the password step plus the code.
+  app.post('/v1/auth/admin/mfa/verify', async (req) => {
+    const b = parse(MfaVerifyRequest, req.body);
+    return s.auth.adminVerifyMfa(b.mfaToken, b.code);
+  });
+
+  app.post('/v1/auth/merchant/mfa/verify', async (req) => {
+    const b = parse(MfaVerifyRequest, req.body);
+    return s.auth.merchantVerifyMfa(b.mfaToken, b.code);
+  });
+
+  app.post('/v1/auth/merchant/mfa/resend', async (req) => {
+    return s.auth.merchantResendCode(parse(MfaResendRequest, req.body).mfaToken);
   });
 
   app.post('/v1/onboarding/merchants', async (req, reply) => {

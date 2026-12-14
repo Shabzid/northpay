@@ -64,7 +64,9 @@ async function main() {
   ok(`status=${health.status} acquirer=${health.acquirer} sandbox=${health.sandbox}`);
 
   step(2, 'Acquirer admin issues a terminal to the approved sandbox merchant');
-  const admin = await call('POST', '/v1/auth/admin/login', { email: 'admin@northpay.local', password: 'NorthPay#Sandbox1' });
+  // Two-step sign-in: password, then the second factor (the sandbox fixed code stands in for the authenticator).
+  const challenge = await call('POST', '/v1/auth/admin/login', { email: 'admin@northpay.local', password: 'NorthPay#Sandbox1' });
+  const admin = await call('POST', '/v1/auth/admin/mfa/verify', { mfaToken: challenge.mfaToken, code: OTP });
   const auth = { authorization: `Bearer ${admin.token}` };
   const merchants = (await call('GET', '/v1/admin/merchants?status=APPROVED', undefined, auth)) as unknown as Json[];
   const merchant = merchants.find((m) => m.mid === 'NP0000000000001') ?? merchants[0];

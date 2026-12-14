@@ -100,6 +100,9 @@ flowchart LR
   leaves PIN entry to the app is refused by policy.
 - AES-256-GCM field encryption for sensitive data (e.g. NID, account numbers),
   HMAC PAN tokenisation, device binding + attestation + remote kill switch.
+- **Two-step sign-in (MFA):** admins confirm with an authenticator-app code
+  (TOTP, with one-time recovery codes) after their password; merchants confirm
+  with a 6-digit SMS code to their registered mobile.
 - **Regulatory path:** NorthPay is built to launch under a licensed acquirer /
   sponsor-bank partnership and Bangladesh Bank approval, following the PCI MPoC
   certification path. See [`docs/BD_COMPLIANCE_CHECKLIST.md`](docs/BD_COMPLIANCE_CHECKLIST.md),
@@ -165,6 +168,11 @@ pnpm dev                    # API + portal
 ```
 
 Android app: open `android-app/` in Android Studio and run the sandbox build.
+
+Portal sign-in is two-step: password, then an authenticator code (admin) or SMS
+code (merchant). In sandbox the fixed code `123456` (`SANDBOX_FIXED_OTP`) is
+accepted for both; production refuses to start with `SANDBOX_FIXED_OTP` set.
+
 
 ---
 

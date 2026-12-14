@@ -3,7 +3,7 @@ import { containsSensitiveCardData } from '@northpay/shared-types';
 import { accountBalance, trialBalance } from '../src/ledger/ledger.js';
 import { dhakaBusinessDate } from '../src/lib/time.js';
 import { parseMerchantQr } from '../src/qr/emvco.js';
-import { card, createHarness, idem, onboardTerminal, resetAndSeed, type Harness, type TerminalClient } from './helpers/harness.js';
+import { card, createHarness, idem, merchantAuthHeader, onboardTerminal, resetAndSeed, type Harness, type TerminalClient } from './helpers/harness.js';
 
 let h: Harness;
 let client: TerminalClient;
@@ -192,8 +192,7 @@ describe('void and refund', () => {
   it('merchant portal can refund too', async () => {
     const t = (await cardSale(100_000)).json().transaction;
     const m = await h.db.merchant.findUniqueOrThrow({ where: { id: merchantId }, include: { users: true } });
-    const login = await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/login', payload: { mobile: m.users[0]!.mobile, password: 'Merchant#Pass1' } });
-    const auth = { authorization: `Bearer ${login.json().token}` };
+    const auth = await merchantAuthHeader(h, m.users[0]!.mobile);
     const r = await h.app.inject({ method: 'POST', url: '/v1/merchant/refunds', headers: auth, payload: { originalTransactionId: t.id, amountPoisha: 5_000, idempotencyKey: idem() } });
     expect(r.statusCode).toBe(201);
     const list = await h.app.inject({ method: 'GET', url: '/v1/merchant/transactions?type=REFUND', headers: auth });
@@ -370,7 +369,7 @@ describe('operations', () => {
     });
     expect(d.statusCode).toBe(201);
     const m = await h.db.merchantUser.findFirstOrThrow({ where: { merchantId } });
-    const auth = { authorization: `Bearer ${(await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/login', payload: { mobile: m.mobile, password: 'Merchant#Pass1' } })).json().token}` };
+    const auth = await merchantAuthHeader(h, m.mobile);
     const resp = await h.app.inject({ method: 'POST', url: `/v1/merchant/disputes/${d.json().id}/response`, headers: auth, payload: { response: 'Customer signed PIN-on-glass; receipt attached' } });
     expect(resp.json().status).toBe('MERCHANT_RESPONDED');
     const res = await h.app.inject({ method: 'POST', url: `/v1/admin/disputes/${d.json().id}/resolve`, headers: adminAuth, payload: { outcome: 'WON' } });

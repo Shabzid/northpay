@@ -202,6 +202,19 @@ export type AdminLoginRequest = z.infer<typeof AdminLoginRequest>;
 export const MerchantLoginRequest = z.object({ mobile: BdMobile, password: z.string().min(1).max(128) });
 export type MerchantLoginRequest = z.infer<typeof MerchantLoginRequest>;
 
+/**
+ * Second login step. `code` is a 6-digit authenticator / SMS code, or (admins only) a single-use
+ * recovery code such as `7KQM-2XWD-HP4N`.
+ */
+export const MfaVerifyRequest = z.strictObject({
+  mfaToken: z.string().min(20).max(2048),
+  code: z.string().trim().regex(/^(\d{6}|[A-Za-z0-9]{4}-?[A-Za-z0-9]{4}-?[A-Za-z0-9]{4})$/, 'Enter the 6-digit code or a recovery code'),
+});
+export type MfaVerifyRequest = z.infer<typeof MfaVerifyRequest>;
+
+export const MfaResendRequest = z.strictObject({ mfaToken: z.string().min(20).max(2048) });
+export type MfaResendRequest = z.infer<typeof MfaResendRequest>;
+
 // ─────────────────────────── Terminal provisioning ───────────────────────────
 export const ActivationOtpRequest = z.object({ activationCode: z.string().regex(/^[A-Z0-9]{8}$/) });
 export type ActivationOtpRequest = z.infer<typeof ActivationOtpRequest>;
