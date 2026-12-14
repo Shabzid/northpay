@@ -57,11 +57,18 @@ curl http://localhost:4000/health   # {"status":"ok","db":true,"redis":true,"san
 
 | Who | Where | Login |
 |---|---|---|
-| Acquirer admin | Portal `/login?role=admin` | `admin@northpay.local` / `NorthPay#Sandbox1` |
-| Merchant (Dhaka Fresh Mart) | Portal `/login` | `+8801711000001` / `Merchant#Sandbox1` |
+| Acquirer admin | Portal `/login?role=admin` | `admin@northpay.local` / `NorthPay#Sandbox1`, then code `123456` |
+| Merchant (Dhaka Fresh Mart) | Portal `/login` | `+8801711000001` / `Merchant#Sandbox1`, then code `123456` |
 | Phone activation | Android app | Activation code `DEMO2026`, OTP `123456` |
 
-The portal pre-fills these credentials. If the API isn't running, the portal falls back to built-in sample data and says so in the header.
+Portal sign-in has two steps:
+
+- **Admins** enter a code from an authenticator app after the password. A new admin scans a QR code at first sign-in and gets 10 one-time recovery codes.
+- **Merchants** enter a 6-digit code sent by SMS to their registered mobile.
+
+In sandbox, the fixed code `123456` (`SANDBOX_FIXED_OTP`) is accepted for both. To try a real authenticator, add the seeded admin's sandbox key `NORTHPAYSANDBOXADMINXTOTPXSECRET` to the app as a time-based key. Production refuses to start with `SANDBOX_FIXED_OTP` set.
+
+The portal pre-fills these credentials and the sandbox code. If the API isn't running, the portal falls back to built-in sample data and says so in the header.
 
 ## 3. End-to-end demo: authorisation → clearing → settlement
 

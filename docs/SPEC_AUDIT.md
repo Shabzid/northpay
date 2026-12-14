@@ -138,3 +138,32 @@ Ledger account names differ from the spec's, by design (the chart predates it): 
 | `docs/BD_COMPLIANCE_CHECKLIST.md` | Done, with each item marked built, go-live config or open |
 | Root `README.md` with exact commands to run everything and demo NFC cards + wallets and Bangla QR through authorisation → clearing → settlement | Done. `pnpm --filter @northpay/backend simulate` now covers Visa, Mastercard, UnionPay, TakaPay, Apple Pay, Google Pay and Samsung Pay, replay rejection, CVM limit vs PIN-on-Glass, Bangla QR with TSI and incentive, the clearing fee split, T+1 settlement and the ledger trial balance. |
 | **Gap found while writing the MPoC guide:** the tap screen always used the in-app sandbox PIN pad, so a certified SDK's PIN component would have been bypassed | **Fixed**: `SoftPosKernelAdapter.pinEntry` / `captureOnlinePin`; the certified adapter routes PIN entry to the SDK; `KernelPolicy` refuses a release kernel that leaves PIN entry to the app (`KernelPolicyTest`) |
+
+## Two-step sign-in for admin and merchant logins
+
+Closes the open "MFA and lockout" item in [BD_COMPLIANCE_CHECKLIST.md](BD_COMPLIANCE_CHECKLIST.md) §7.
+
+| Requirement | Status |
+|---|---|
+| Second factor for admin logins | Done: authenticator app (TOTP, RFC 6238: SHA-1, 6 digits, 30 s, ±1 step), mandatory. Forced enrolment at first sign-in (QR code and hand-entry key), then 10 one-time recovery codes, stored as hashes. The secret is AES-256-GCM encrypted at rest. |
+| Second factor for merchant logins | Done: 6-digit SMS code to the registered mobile, 5-minute expiry, stored hashed, at most 3 sends a minute; a new code replaces the old one. |
+| No session before the second factor | Done: the password step returns a 5-minute `mfa` token that the portal APIs refuse; the code step issues the session with `mfa: true`, and the guards refuse any session without it, so sessions issued before this change stop working. Each `mfa` token can be used once. |
+| Brute-force limits and lockout | Done: 5 wrong codes per sign-in attempt; 10 wrong codes or 10 wrong passwords per account in 15 minutes → `429 LOGIN_LOCKED` for 15 minutes; unknown accounts never lock and give the same answer; a TOTP code cannot be reused. |
+| Lost phone | Done: an `ACQUIRER_ADMIN` resets another admin's authenticator from **Admin users** in the portal (`POST /v1/admin/users/:id/mfa/reset`), never their own. |
+| Audit | `ADMIN_LOGIN` and `MERCHANT_LOGIN` (with the factor used), `ADMIN_MFA_ENROLLED`, `ADMIN_MFA_RECOVERY_CODE_USED`, `ADMIN_MFA_RESET`, `LOGIN_LOCKED_PASSWORD`, `LOGIN_LOCKED_MFA`. |
+| Sandbox | `SANDBOX_FIXED_OTP` is accepted as the code; the seeded admin is enrolled with the published key `NORTHPAYSANDBOXADMINXTOTPXSECRET`. `simulate`, the Android contract test and the test harness sign in through both steps. |
+
+API:
+
+| Endpoint | Body | Answer |
+|---|---|---|
+| `POST /v1/auth/admin/login` | `{email, password}` | `{mfaRequired, method: 'TOTP' \| 'TOTP_ENROLL', mfaToken, expiresInSeconds, secret?, otpauthUrl?}` |
+| `POST /v1/auth/admin/mfa/verify` | `{mfaToken, code}` (6 digits or a recovery code) | `{token, user, recoveryCodes?, recoveryCodesRemaining?}` |
+| `POST /v1/auth/merchant/login` | `{mobile, password}` | `{mfaRequired, method: 'SMS', mfaToken, expiresInSeconds, maskedMobile}` |
+| `POST /v1/auth/merchant/mfa/verify` | `{mfaToken, code}` | `{token, user, merchant}` |
+| `POST /v1/auth/merchant/mfa/resend` | `{mfaToken}` | `{maskedMobile, expiresInSeconds}` |
+| `GET /v1/admin/users` | (ACQUIRER_ADMIN) | admins with `mfaEnrolled`, `recoveryCodesRemaining` |
+| `POST /v1/admin/users/:id/mfa/reset` | (ACQUIRER_ADMIN, not self) | `{id, mfaEnrolled: false}` |
+
+Tests: `backend/test/mfa.test.ts` (22 tests, including the RFC 6238 and RFC 4226 vectors; run without the sandbox fixed code so real TOTP is checked).
+

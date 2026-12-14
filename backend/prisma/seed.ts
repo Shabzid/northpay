@@ -1,8 +1,9 @@
 /**
  * Sandbox seed data. Idempotent (safe to re-run). All identifiers are fictitious.
  *
- *   Admin console:   admin@northpay.local / NorthPay#Sandbox1
- *   Merchant portal: +8801711000001 / Merchant#Sandbox1
+ *   Admin console:   admin@northpay.local / NorthPay#Sandbox1, then code 123456 (SANDBOX_FIXED_OTP), or a
+ *                    real authenticator code for the sandbox TOTP secret below
+ *   Merchant portal: +8801711000001 / Merchant#Sandbox1, then the SMS code (123456 in sandbox)
  *   Terminal activation (Android app): code DEMO2026, OTP printed by backend in sandbox
  *
  * Also seeds two weeks of activity on all 8 rails (see seed-activity.ts) on terminal NPT00000
@@ -12,6 +13,12 @@ import { PrismaClient } from '@prisma/client';
 import { encryptField, hashSecret, maskTail } from '../src/lib/crypto.js';
 import { merchantPayableCode, SYSTEM_ACCOUNTS } from '../src/ledger/accounts.js';
 import { seedActivity } from './seed-activity.js';
+
+/**
+ * Published sandbox TOTP secret for admin@northpay.local, so the seeded admin skips enrolment and an
+ * authenticator app can be pointed at it. Sandbox only: it is in the repository, so it protects nothing.
+ */
+export const SANDBOX_ADMIN_TOTP_SECRET = 'NORTHPAYSANDBOXADMINXTOTPXSECRET';
 
 const prisma = new PrismaClient();
 
@@ -30,6 +37,12 @@ async function main() {
       passwordHash: await hashSecret('NorthPay#Sandbox1'),
     },
   });
+  if (!admin.totpEnabledAt) {
+    await prisma.adminUser.update({
+      where: { id: admin.id },
+      data: { totpSecretEncrypted: encryptField(SANDBOX_ADMIN_TOTP_SECRET), totpEnabledAt: new Date(), totpLastStep: null, mfaRecoveryCodeHashes: [] },
+    });
+  }
 
   // ── Approved merchant with one terminal ready for activation ──
   const approved = await prisma.merchant.upsert({

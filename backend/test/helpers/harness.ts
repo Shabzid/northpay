@@ -9,7 +9,8 @@ import { loadConfig } from '../../src/config.js';
 import { createDeps, createServices, type Services } from '../../src/container.js';
 import { RedisKvStore } from '../../src/infra/kv.js';
 import { ensureSystemAccounts } from '../../src/ledger/ledger.js';
-import { hashSecret } from '../../src/lib/crypto.js';
+import { totp } from '../../src/auth/totp.js';
+import { encryptField, hashSecret } from '../../src/lib/crypto.js';
 import { InMemoryNotifier } from '../../src/notifications/notifier.js';
 import { SandboxPayoutAdapter } from '../../src/services/payout.js';
 import { resetDb, testPrisma } from './db.js';
@@ -27,7 +28,7 @@ export interface Harness {
 const silent = { info() {}, warn() {}, error() {} };
 
 /** Velocity rules are off by default so unrelated suites can tap freely; api-spec turns them on. */
-export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
+export async function createHarness(env: Record<string, string | undefined> = {}): Promise<Harness> {
   const db = testPrisma();
   const config = loadConfig({ ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL, NODE_ENV: 'test', SANDBOX_MODE: 'true', VELOCITY_ENABLED: 'false', ...env });
   const acquirer = new SandboxAcquirerAdapter();
@@ -53,18 +54,53 @@ export async function createHarness(env: Record<string, string> = {}): Promise<H
   };
 }
 
+/** Authenticator secret of the seeded test admin (already enrolled). */
+export const TEST_ADMIN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
 export async function resetAndSeed(h: Harness) {
   await resetDb(h.db);
   await ensureSystemAccounts(h.db);
   await h.db.adminUser.create({
-    data: { email: 'admin@test.local', name: 'Admin', role: 'ACQUIRER_ADMIN', passwordHash: await hashSecret('Admin#Pass123') },
+    data: {
+      email: 'admin@test.local',
+      name: 'Admin',
+      role: 'ACQUIRER_ADMIN',
+      passwordHash: await hashSecret('Admin#Pass123'),
+      totpSecretEncrypted: encryptField(TEST_ADMIN_TOTP_SECRET),
+      totpEnabledAt: new Date(),
+    },
   });
 }
 
-export async function adminToken(h: Harness): Promise<string> {
-  const r = await h.app.inject({ method: 'POST', url: '/v1/auth/admin/login', payload: { email: 'admin@test.local', password: 'Admin#Pass123' } });
+/**
+ * Signs the test admin in through both steps with a real authenticator code. A code is single-use, so
+ * the replay marker is cleared first: suites sign in many times inside one 30-second step.
+ */
+export async function adminToken(h: Harness, email = 'admin@test.local', password = 'Admin#Pass123', secret = TEST_ADMIN_TOTP_SECRET): Promise<string> {
+  await h.db.adminUser.update({ where: { email }, data: { totpLastStep: null } });
+  const r = await h.app.inject({ method: 'POST', url: '/v1/auth/admin/login', payload: { email, password } });
   if (r.statusCode !== 200) throw new Error(`admin login failed: ${r.body}`);
-  return r.json().token;
+  const v = await h.app.inject({ method: 'POST', url: '/v1/auth/admin/mfa/verify', payload: { mfaToken: r.json().mfaToken, code: totp(secret) } });
+  if (v.statusCode !== 200) throw new Error(`admin MFA failed: ${v.body}`);
+  return v.json().token;
+}
+
+/** The code from the most recent sign-in SMS the in-memory notifier captured. */
+export function lastLoginSms(h: Harness): string {
+  return /sign-in code is (\d{6})/.exec(h.notifier.last('MERCHANT_LOGIN_OTP')!.body)![1]!;
+}
+
+/** Merchant portal sign-in through both steps (password, then the SMS code). Returns the verify response. */
+export async function merchantSession(h: Harness, mobile: string, password = 'Merchant#Pass1') {
+  const r = await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/login', payload: { mobile, password } });
+  if (r.statusCode !== 200) throw new Error(`merchant login failed: ${r.body}`);
+  const v = await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/mfa/verify', payload: { mfaToken: r.json().mfaToken, code: lastLoginSms(h) } });
+  if (v.statusCode !== 200) throw new Error(`merchant MFA failed: ${v.body}`);
+  return v.json() as { token: string; user: { id: string; name: string; role: string }; merchant: { id: string } };
+}
+
+export async function merchantAuthHeader(h: Harness, mobile: string, password = 'Merchant#Pass1') {
+  return { authorization: `Bearer ${(await merchantSession(h, mobile, password)).token}` };
 }
 
 export function registrationPayload(overrides: Record<string, unknown> = {}) {

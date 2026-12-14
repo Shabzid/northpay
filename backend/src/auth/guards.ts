@@ -22,6 +22,7 @@ function bearer(req: FastifyRequest): string {
 
 export const adminGuard = (d: Deps) => async (req: FastifyRequest) => {
   const p = await d.jwt.verify(bearer(req), 'admin');
+  if (p.mfa !== true) throw unauthorized('Sign in again: two-step verification is required');
   const u = await d.db.adminUser.findUnique({ where: { id: p.sub }, select: { isActive: true } });
   if (!u?.isActive) throw unauthorized('Account disabled');
   req.admin = p;
@@ -29,6 +30,7 @@ export const adminGuard = (d: Deps) => async (req: FastifyRequest) => {
 
 export const merchantGuard = (d: Deps) => async (req: FastifyRequest) => {
   const p = await d.jwt.verify(bearer(req), 'merchant');
+  if (p.mfa !== true) throw unauthorized('Sign in again: two-step verification is required');
   const u = await d.db.merchantUser.findUnique({ where: { id: p.sub }, select: { isActive: true, merchantId: true } });
   if (!u?.isActive || u.merchantId !== p.merchantId) throw unauthorized('Account disabled');
   req.merchantUser = p;

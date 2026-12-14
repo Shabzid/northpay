@@ -119,6 +119,13 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
     s.reporting.resolveDispute(parse(IdParam, req.params).id, parse(ResolveDisputeRequest, req.body).outcome, admin(req).sub),
   );
 
+  // ── Admin users / two-step verification ──
+  app.get('/v1/admin/users', { preHandler: superAdmin }, async () => s.auth.listAdmins());
+  /** Lost authenticator: clears it so the admin enrols again at next sign-in. Never for yourself. */
+  app.post('/v1/admin/users/:id/mfa/reset', { preHandler: superAdmin }, async (req) =>
+    s.auth.resetAdminMfa(parse(IdParam, req.params).id, admin(req).sub),
+  );
+
   app.get('/v1/admin/audit', { preHandler: superAdmin }, async (req) => {
     const q = parse(z.object({ entity: z.string().optional(), entityId: z.string().optional() }), req.query);
     return s.reporting.auditLog({ entity: q.entity, entityId: q.entityId });

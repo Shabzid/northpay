@@ -4,6 +4,7 @@ import { Redis } from 'ioredis';
 export interface KvStore {
   /** SET key value NX EX ttl — true if the key was set (i.e. did not exist). */
   setNx(key: string, value: string, ttlSeconds: number): Promise<boolean>;
+  get(key: string): Promise<string | null>;
   /** Atomically read and delete (single-use tokens). */
   getDel(key: string): Promise<string | null>;
   del(key: string): Promise<void>;
@@ -20,6 +21,9 @@ export class RedisKvStore implements KvStore {
   }
   async setNx(key: string, value: string, ttl: number) {
     return (await this.redis.set(this.prefix + key, value, 'EX', ttl, 'NX')) === 'OK';
+  }
+  async get(key: string) {
+    return this.redis.get(this.prefix + key);
   }
   async getDel(key: string) {
     return this.redis.getdel(this.prefix + key);
@@ -58,6 +62,9 @@ export class MemoryKvStore implements KvStore {
     if (this.live(key)) return false;
     this.m.set(key, { v: value, exp: Date.now() + ttl * 1000 });
     return true;
+  }
+  async get(key: string) {
+    return this.live(key)?.v ?? null;
   }
   async getDel(key: string) {
     const e = this.live(key);

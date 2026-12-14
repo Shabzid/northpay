@@ -216,14 +216,14 @@ model Merchant {
   /// Contactless CVM limit for this merchant; above it the terminal must collect PIN-on-glass / CDCVM.
   cvmLimitPoisha     BigInt @default(500000)
 
-  approvedAt      DateTime?
-  approvedById    String?    @db.Uuid
-  approvedBy      AdminUser? @relation("MerchantApprovedBy", fields: [approvedById], references: [id])
-  rejectionReason String?
+  approvedAt          DateTime?
+  approvedById        String?    @db.Uuid
+  approvedBy          AdminUser? @relation("MerchantApprovedBy", fields: [approvedById], references: [id])
+  rejectionReason     String?
   /// Set when eKYC review asks the merchant for more documents (status INFO_REQUESTED).
   infoRequestedReason String?
-  suspendedAt     DateTime?
-  suspendedReason String?
+  suspendedAt         DateTime?
+  suspendedReason     String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -285,16 +285,23 @@ model MerchantUser {
 }
 
 model AdminUser {
-  id                  String    @id @default(uuid()) @db.Uuid
-  email               String    @unique @db.VarChar(254)
-  name                String    @db.VarChar(100)
-  passwordHash        String
-  role                AdminRole @default(OPERATIONS)
-  totpSecretEncrypted Bytes?
-  isActive            Boolean   @default(true)
-  lastLoginAt         DateTime?
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
+  id                    String    @id @default(uuid()) @db.Uuid
+  email                 String    @unique @db.VarChar(254)
+  name                  String    @db.VarChar(100)
+  passwordHash          String
+  role                  AdminRole @default(OPERATIONS)
+  /// AES-256-GCM encrypted base32 TOTP secret. Set at enrolment; MFA is active only once totpEnabledAt is set.
+  totpSecretEncrypted   Bytes?
+  /// When the admin confirmed enrolment with a valid code.
+  totpEnabledAt         DateTime?
+  /// Last accepted TOTP time step: a code at or before it is refused (no replay inside the 30 s window).
+  totpLastStep          Int?
+  /// SHA-256 digests of unused single-use recovery codes.
+  mfaRecoveryCodeHashes String[]  @default([])
+  isActive              Boolean   @default(true)
+  lastLoginAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   approvedMerchants Merchant[] @relation("MerchantApprovedBy")
 }
@@ -368,16 +375,16 @@ model OtpChallenge {
 // ───────────────────────────── Transactions ─────────────────────────────
 
 model Transaction {
-  id         String      @id @default(uuid()) @db.Uuid
-  type       TxnType     @default(SALE)
-  rail       PaymentRail
+  id            String        @id @default(uuid()) @db.Uuid
+  type          TxnType       @default(SALE)
+  rail          PaymentRail
   paymentMethod PaymentMethod
   switchRail    SwitchRail?
-  state      TxnState    @default(INITIATED)
-  merchantId String      @db.Uuid
-  merchant   Merchant    @relation(fields: [merchantId], references: [id])
-  terminalId String      @db.Uuid
-  terminal   Terminal    @relation(fields: [terminalId], references: [id])
+  state         TxnState      @default(INITIATED)
+  merchantId    String        @db.Uuid
+  merchant      Merchant      @relation(fields: [merchantId], references: [id])
+  terminalId    String        @db.Uuid
+  terminal      Terminal      @relation(fields: [terminalId], references: [id])
 
   /// Client-supplied idempotency key, unique per terminal: a retried request returns the original result.
   idempotencyKey String @db.VarChar(128)
@@ -412,16 +419,16 @@ model Transaction {
 
   // Bangla QR
   /// Full EMVCo MPM payload (contains no cardholder data).
-  qrPayload          String?
+  qrPayload           String?
   /// Bill / reference number (EMVCo tag 62.05), used for NPSB Transaction Status Inquiry.
-  qrReference        String?   @unique @db.VarChar(25)
-  qrExpiresAt        DateTime?
+  qrReference         String?   @unique @db.VarChar(25)
+  qrExpiresAt         DateTime?
   /// Payer institution reported by NPSB TSI (bank / MFS name), not personal data.
-  qrPayerInstitution String?   @db.VarChar(60)
+  qrPayerInstitution  String?   @db.VarChar(60)
   /// Bangladesh Bank Bangla QR incentive: P2M QR payments of at most 2,000 BDT.
-  qrIncentiveEligible Boolean  @default(false)
+  qrIncentiveEligible Boolean   @default(false)
   /// Optional note shown on the hosted payment-link page.
-  paymentLinkNote    String?   @db.VarChar(120)
+  paymentLinkNote     String?   @db.VarChar(120)
 
   // Refund linkage
   originalTransactionId String?       @db.Uuid
@@ -430,17 +437,17 @@ model Transaction {
   refundedAmountPoisha  BigInt        @default(0)
 
   // Pricing snapshot at capture time (never recomputed retroactively)
-  mdrBps          Int?
-  vatBps          Int?
-  feePoisha       BigInt?
-  vatPoisha       BigInt?
-  netPoisha       BigInt?
+  mdrBps            Int?
+  vatBps            Int?
+  feePoisha         BigInt?
+  vatPoisha         BigInt?
+  netPoisha         BigInt?
   /// Split of the MDR paid away: interchange to the issuer, scheme / switch fee to the network.
   interchangePoisha BigInt?
   schemeFeePoisha   BigInt?
-  settlementCycle SettlementCycle
-  settlementId    String?         @db.Uuid
-  settlement      Settlement?     @relation(fields: [settlementId], references: [id])
+  settlementCycle   SettlementCycle
+  settlementId      String?         @db.Uuid
+  settlement        Settlement?     @relation(fields: [settlementId], references: [id])
 
   failureReason String?
 

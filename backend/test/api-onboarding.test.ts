@@ -93,6 +93,8 @@ describe('merchant eKYC onboarding', () => {
     await h.app.inject({ method: 'POST', url: '/v1/onboarding/merchants', payload: p });
     const ok = await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/login', payload: { mobile: p.mobile, password: p.password } });
     expect(ok.statusCode).toBe(200);
+    expect(ok.json()).toMatchObject({ mfaRequired: true, method: 'SMS' });
+    expect(ok.json().token).toBeUndefined();
     const bad = await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/login', payload: { mobile: p.mobile, password: 'wrong-password1' } });
     expect(bad.statusCode).toBe(401);
   });

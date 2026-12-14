@@ -8,7 +8,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { accountBalance, trialBalance } from '../src/ledger/ledger.js';
 import { dhakaBusinessDate } from '../src/lib/time.js';
 import { parseMerchantQr } from '../src/qr/emvco.js';
-import { card, createHarness, idem, onboardTerminal, resetAndSeed, type Harness, type TerminalClient } from './helpers/harness.js';
+import { card, createHarness, idem, merchantAuthHeader, onboardTerminal, resetAndSeed, type Harness, type TerminalClient } from './helpers/harness.js';
 
 let h: Harness;
 let client: TerminalClient;
@@ -23,8 +23,7 @@ const today = () => dhakaBusinessDate();
 
 async function merchantAuth() {
   const m = await h.db.merchant.findUniqueOrThrow({ where: { id: merchantId } });
-  const r = await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/login', payload: { mobile: m.mobile, password: 'Merchant#Pass1' } });
-  return { authorization: `Bearer ${r.json().token}` };
+  return merchantAuthHeader(h, m.mobile);
 }
 
 beforeAll(async () => {
@@ -261,8 +260,7 @@ describe('merchant portal and acquirer console', () => {
     const ri = await h.app.inject({ method: 'POST', url: `/v1/admin/merchants/${reg.id}/request-info`, headers: adminAuth, payload: { reason: 'Trade license scan is blurred' } });
     expect(ri.json()).toMatchObject({ status: 'INFO_REQUESTED', infoRequestedReason: 'Trade license scan is blurred' });
     const m = await h.db.merchant.findUniqueOrThrow({ where: { id: reg.id } });
-    const login = await h.app.inject({ method: 'POST', url: '/v1/auth/merchant/login', payload: { mobile: m.mobile, password: 'Merchant#Pass2' } });
-    const resub = await h.app.inject({ method: 'POST', url: '/v1/merchant/kyc/resubmit', headers: { authorization: `Bearer ${login.json().token}` } });
+    const resub = await h.app.inject({ method: 'POST', url: '/v1/merchant/kyc/resubmit', headers: await merchantAuthHeader(h, m.mobile, 'Merchant#Pass2') });
     expect(resub.json().status).toBe('PENDING');
     const ap = await h.app.inject({ method: 'POST', url: `/v1/admin/merchants/${reg.id}/approve`, headers: adminAuth });
     expect(ap.json()).toMatchObject({ status: 'APPROVED', infoRequestedReason: null });

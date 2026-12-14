@@ -77,7 +77,9 @@ class TerminalContractE2ETest {
         assumeTrue("set NORTHPAY_E2E_URL to run", baseUrl != null)
         withContext(Dispatchers.IO) {
             // Acquirer ops issues a fresh terminal for the seeded approved merchant.
-            val admin = rawPost("/v1/auth/admin/login", """{"email":"admin@northpay.local","password":"NorthPay#Sandbox1"}""")["token"]!!.jsonPrimitive.content
+            // Two-step admin sign-in; the sandbox fixed code (SANDBOX_FIXED_OTP) stands in for the authenticator.
+            val mfaToken = rawPost("/v1/auth/admin/login", """{"email":"admin@northpay.local","password":"NorthPay#Sandbox1"}""")["mfaToken"]!!.jsonPrimitive.content
+            val admin = rawPost("/v1/auth/admin/mfa/verify", """{"mfaToken":"$mfaToken","code":"123456"}""")["token"]!!.jsonPrimitive.content
             val merchant = rawGet("/v1/admin/merchants?status=APPROVED", admin).jsonArray.first { it.jsonObject["mid"]!!.jsonPrimitive.content == "NP0000000000001" }.jsonObject
             val issued = rawPost("/v1/admin/merchants/${merchant["id"]!!.jsonPrimitive.content}/terminals", """{"label":"E2E Kotlin client"}""", admin)
             val activationCode = issued["activationCode"]!!.jsonPrimitive.content

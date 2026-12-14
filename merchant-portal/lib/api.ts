@@ -7,6 +7,7 @@
 import { addDays, dayEndIso, dayStartIso, dhakaDate } from './format';
 import { SANDBOX_MERCHANT_ID, sandbox, sandboxClearing, sandboxDashboard, sandboxNewId } from './seed';
 import type {
+  AdminUser,
   CatalogItem,
   CatalogItemInput,
   ClearingSummary,
@@ -52,9 +53,13 @@ export function signOut(role: Role) {
   notify();
 }
 
-export async function signIn(role: Role, idOrMobile: string, password: string): Promise<Session> {
-  const path = role === 'admin' ? '/v1/auth/admin/login' : '/v1/auth/merchant/login';
-  const body = role === 'admin' ? { email: idOrMobile, password } : { mobile: idOrMobile, password };
+/** The password step's answer: a second factor is always required before a session exists. */
+export type MfaChallenge =
+  | { method: 'TOTP'; mfaToken: string; expiresInSeconds: number }
+  | { method: 'TOTP_ENROLL'; mfaToken: string; expiresInSeconds: number; secret: string; otpauthUrl: string }
+  | { method: 'SMS'; mfaToken: string; expiresInSeconds: number; maskedMobile: string };
+
+async function authPost(path: string, body: unknown) {
   let res: Response;
   try {
     res = await fetch(BASE + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -63,13 +68,31 @@ export async function signIn(role: Role, idOrMobile: string, password: string): 
   }
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(res.status, json?.error?.code ?? `HTTP_${res.status}`, json?.error?.message ?? 'Sign-in failed');
+  return json;
+}
+
+/** Step 1: password. Returns the second-factor challenge; nothing is stored yet. */
+export async function startSignIn(role: Role, idOrMobile: string, password: string): Promise<MfaChallenge> {
+  const path = role === 'admin' ? '/v1/auth/admin/login' : '/v1/auth/merchant/login';
+  const body = role === 'admin' ? { email: idOrMobile, password } : { mobile: idOrMobile, password };
+  return (await authPost(path, body)) as MfaChallenge;
+}
+
+/** Step 2: the authenticator, recovery or SMS code. Stores the session. `recoveryCodes` only on first enrolment. */
+export async function verifySignIn(role: Role, mfaToken: string, code: string): Promise<{ session: Session; recoveryCodes?: string[]; recoveryCodesRemaining?: number }> {
+  const json = await authPost(`/v1/auth/${role}/mfa/verify`, { mfaToken, code: code.trim() });
   const session: Session =
     role === 'admin'
-      ? { role, token: json.token, name: json.user?.name ?? json.user?.email ?? 'Admin', detail: json.user?.role ?? 'ACQUIRER_ADMIN' }
-      : { role, token: json.token, name: json.user?.name ?? 'Merchant', detail: `${json.merchant?.tradeName ?? ''} · ${json.merchant?.mid ?? ''}` };
+      ? { role, token: json.token, userId: json.user?.id, name: json.user?.name ?? json.user?.email ?? 'Admin', detail: json.user?.role ?? 'ACQUIRER_ADMIN' }
+      : { role, token: json.token, userId: json.user?.id, name: json.user?.name ?? 'Merchant', detail: `${json.merchant?.tradeName ?? ''} · ${json.merchant?.mid ?? ''}` };
   window.sessionStorage.setItem(KEY(role), JSON.stringify(session));
   notify();
-  return session;
+  return { session, recoveryCodes: json.recoveryCodes, recoveryCodesRemaining: json.recoveryCodesRemaining };
+}
+
+/** Merchant only: send a new SMS code (the previous one stops working). */
+export async function resendSignInCode(mfaToken: string): Promise<{ maskedMobile: string }> {
+  return authPost('/v1/auth/merchant/mfa/resend', { mfaToken });
 }
 
 // ── data source tracking (shown as a badge in the top bar) ──
@@ -486,7 +509,25 @@ export const adminApi = {
     Object.assign(d, { status: outcome, resolvedAt: nowIso() });
     return d;
   },
+
+  async users(): Promise<AdminUser[]> {
+    const r = await live<AdminUser[]>('admin', '/v1/admin/users');
+    return r === SANDBOX ? sandboxAdmins : r;
+  },
+
+  /** Lost phone: the admin sets up a new authenticator at next sign-in. Never for yourself. */
+  async resetMfa(id: string): Promise<void> {
+    const r = await live<{ id: string; mfaEnrolled: boolean }>('admin', `/v1/admin/users/${id}/mfa/reset`, post());
+    if (r !== SANDBOX) return;
+    Object.assign(sandboxAdmins.find((u) => u.id === id)!, { mfaEnrolled: false, recoveryCodesRemaining: 0 });
+  },
 };
+
+const sandboxAdmins: AdminUser[] = [
+  { id: 'adm-1', email: 'admin@northpay.local', name: 'Sandbox Acquirer Admin', role: 'ACQUIRER_ADMIN', isActive: true, lastLoginAt: new Date(Date.now() - 3_600_000).toISOString(), mfaEnrolled: true, recoveryCodesRemaining: 10 },
+  { id: 'adm-2', email: 'ops@northpay.local', name: 'Nusrat Jahan', role: 'OPERATIONS', isActive: true, lastLoginAt: new Date(Date.now() - 86_400_000).toISOString(), mfaEnrolled: true, recoveryCodesRemaining: 2 },
+  { id: 'adm-3', email: 'risk@northpay.local', name: 'Tanvir Hasan', role: 'RISK', isActive: true, lastLoginAt: null, mfaEnrolled: false, recoveryCodesRemaining: 0 },
+];
 
 // ───────────────────────────── public (no auth) ─────────────────────────────
 export const publicApi = {

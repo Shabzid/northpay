@@ -87,9 +87,9 @@ This checklist links what the regulators, card schemes and PCI expect to what No
 | Requirement | NorthPay | Status |
 |---|---|---|
 | Role-based admin access | Roles `ACQUIRER_ADMIN`, `OPERATIONS`, `RISK`, `SUPPORT`; risky actions limited by role | ✅ Built |
-| Audit trail of admin actions | `AuditLog` for admin logins, merchant registration and review decisions, MDR / CVM changes, terminal issue / activation / kill / suspend / resume, and disputes. Clearing and settlement runs, and portal refunds / voids, are recorded on the transactions and ledger but not yet in `AuditLog`. | ✅ Built · ⬜ Extend to clearing runs |
+| Audit trail of admin actions | `AuditLog` for admin and merchant logins, MFA enrolment, recovery-code use, MFA resets and lockouts, merchant registration and review decisions, MDR / CVM changes, terminal issue / activation / kill / suspend / resume, and disputes. Clearing and settlement runs, and portal refunds / voids, are recorded on the transactions and ledger but not yet in `AuditLog`. | ✅ Built · ⬜ Extend to clearing runs |
 | Strong passwords stored safely | scrypt hashing; short-lived JWTs (admin 8 h, merchant 12 h) | ✅ Built |
-| Multi-factor authentication and lockout for admin and merchant logins (BB ICT Security Guideline) | Not built | ⬜ Open |
+| Multi-factor authentication and lockout for admin and merchant logins (BB ICT Security Guideline) | Two-step sign-in for both portals: admins use an authenticator app (TOTP, RFC 6238), enrolled at first sign-in, with 10 hashed one-time recovery codes; merchants get a 6-digit SMS code on the registered mobile. The session is only issued after the second factor, and older sessions without it are refused. Lockout: 10 wrong passwords or 10 wrong codes in 15 minutes lock the account for 15 minutes; 5 wrong codes use up one sign-in attempt; a TOTP code cannot be reused. An `ACQUIRER_ADMIN` can reset another admin's authenticator (lost phone), never their own; resets are audited. | ✅ Built · ⚙️ SMS gateway (sandbox prints codes) |
 | OTP controls | 5-minute expiry, rate-limited, stored hashed | ✅ Built |
 | Data hosting location and backups per Bangladesh Bank requirements | Deployment decision | ⬜ Open (infra) |
 | Personal-data handling under the data-protection law in force at launch (consent, purpose, access requests) | Data minimised (masked / encrypted); no privacy notice or data-subject request flow | ⬜ Open |
@@ -109,7 +109,6 @@ This checklist links what the regulators, card schemes and PCI expect to what No
    - e-KYC with EC NID verification;
    - sanctions / PEP screening;
    - STR workflow;
-   - MFA;
    - data-retention policy;
    - incident response;
    - penetration test.

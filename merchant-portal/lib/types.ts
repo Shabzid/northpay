@@ -262,9 +262,23 @@ export interface PublicPayLink {
   expiresAt: string | null;
 }
 
+/** GET /v1/admin/users */
+export interface AdminUser {
+  id: string;
+  email: string;
+  name: string;
+  role: 'ACQUIRER_ADMIN' | 'OPERATIONS' | 'RISK' | 'SUPPORT';
+  isActive: boolean;
+  lastLoginAt: string | null;
+  mfaEnrolled: boolean;
+  recoveryCodesRemaining: number;
+}
+
 export interface Session {
   role: 'merchant' | 'admin';
   token: string;
+  /** Signed-in user's id (sessions saved before two-step sign-in may lack it). */
+  userId?: string;
   name: string;
   detail: string;
 }

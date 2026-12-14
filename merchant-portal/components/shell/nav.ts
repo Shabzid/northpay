@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Banknote, LayoutDashboard, Landmark, Package, Scale, ShieldCheck, Smartphone, TabletSmartphone } from 'lucide-react';
+import { ArrowLeftRight, Banknote, LayoutDashboard, Landmark, Package, Scale, ShieldCheck, Smartphone, TabletSmartphone, UserCog } from 'lucide-react';
 import type { Role } from '@/lib/api';
 import type { I18nKey } from '@/lib/i18n';
 
@@ -21,5 +21,6 @@ export const NAV: Record<Role, NavItem[]> = {
     { href: '/admin/terminals', key: 'nav.fleet', icon: TabletSmartphone },
     { href: '/admin/clearing', key: 'nav.clearing', icon: Landmark },
     { href: '/admin/disputes', key: 'nav.disputes', icon: Scale },
+    { href: '/admin/users', key: 'nav.users', icon: UserCog },
   ],
 };

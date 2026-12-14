@@ -197,6 +197,7 @@ Clearing runs from the admin console (**Run Clearing Batch**) or `POST /v1/admin
 | Screen capture / overlay | `FLAG_SECURE`, `filterTouchesWhenObscured` on payment and PIN screens | `MainActivity.kt`, `TapToPayScreen.kt` |
 | Man-in-the-middle | TLS pinning with primary + backup pins (release) | `core/security/tls/TlsPinningConfig.kt` |
 | Uncertified kernel in production | `KernelPolicy` refuses a non-certified kernel in a release build | `core/nfc/kernel/KernelPolicy.kt` |
+| Stolen portal password | Two-step sign-in: authenticator app (TOTP) for admins, SMS code for merchants; the session JWT carries `mfa: true` and the guards refuse one without it; 15-minute lockout after 10 wrong passwords or codes | `backend/src/services/auth.ts`, `backend/src/auth/totp.ts`, `backend/src/auth/guards.ts` |
 | Personal data at rest | NID and bank account AES-256-GCM encrypted, only last 4 / masked returned | `backend/src/lib/crypto.ts` |
 
 ## 7. Repository map
