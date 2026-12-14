@@ -1,8 +1,9 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-brand: #006a4e;
-  --color-brand-hover: #00553e;
+  /* NorthPay brand blue (branding/product). */
+  --color-brand: #0869f6;
+  --color-brand-hover: #0656cc;
   --color-ink: #111827;
   --color-ink-muted: #6b7280;
   --color-ink-faint: #9ca3af;

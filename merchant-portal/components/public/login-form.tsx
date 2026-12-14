@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { QRCodeSVG } from 'qrcode.react';
 import { useState, type FormEvent } from 'react';
+import { Wordmark } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Field, Input } from '@/components/ui/input';
@@ -102,12 +103,9 @@ export function LoginForm() {
 
   return (
     <div className="w-full max-w-sm">
-      <div className="mb-6 flex items-center gap-2">
-        <div className="flex h-9 w-9 items-center justify-center rounded-md bg-brand text-lg font-bold text-white">N</div>
-        <div>
-          <div className="text-base font-semibold">NorthPay</div>
-          <div className="text-xs text-ink-muted">Merchant &amp; acquirer back office</div>
-        </div>
+      <div className="mb-6">
+        <Wordmark className="h-10" />
+        <div className="mt-1 text-xs text-ink-muted">Merchant &amp; acquirer back office</div>
       </div>
       <Card>
         <CardBody>

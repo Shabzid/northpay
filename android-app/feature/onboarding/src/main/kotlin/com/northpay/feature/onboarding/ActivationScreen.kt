@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Contactless
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +27,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.northpay.core.designsystem.component.NpButton
 import com.northpay.core.designsystem.component.NpButtonStyle
-import com.northpay.core.designsystem.component.NpIconTile
+import com.northpay.core.designsystem.component.NpWordmark
 import com.northpay.core.designsystem.component.NpStatusBadge
 import com.northpay.core.designsystem.component.NpTextButton
 import com.northpay.core.designsystem.component.NpTextField
@@ -75,7 +73,7 @@ fun ActivationScreen(
             verticalArrangement = Arrangement.spacedBy(NpSpacing.sm),
         ) {
             Spacer(Modifier.height(NpSpacing.xl))
-            NpIconTile(Icons.Filled.Contactless, size = 56.dp, tint = NpColors.Surface, background = NpColors.Cobalt)
+            NpWordmark(height = 40.dp)
             Spacer(Modifier.height(NpSpacing.xs))
             if (state.sandbox) NpStatusBadge("SANDBOX", NpTone.Pending, dot = false)
             when (state.step) {

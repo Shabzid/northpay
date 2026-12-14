@@ -4,6 +4,7 @@ import { ChevronsLeft, ChevronsRight, Database, LogIn, LogOut, Radio, Search } f
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AppIcon, Wordmark } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
@@ -24,11 +25,12 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Primary"
       >
         <div className={cn('flex h-14 items-center gap-2 border-b border-line px-4', collapsed && 'justify-center px-0')}>
-          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-brand text-xs font-bold text-white">N</div>
-          {!collapsed && (
+          {collapsed ? (
+            <AppIcon className="h-8" />
+          ) : (
             <div className="leading-tight">
-              <div className="text-sm font-semibold text-ink">NorthPay</div>
-              <div className="text-[11px] text-ink-muted">{role === 'admin' ? 'Acquirer console' : 'Merchant portal'}</div>
+              <Wordmark className="h-7" />
+              <div className="mt-0.5 text-[11px] text-ink-muted">{role === 'admin' ? 'Acquirer console' : 'Merchant portal'}</div>
             </div>
           )}
         </div>

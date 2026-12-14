@@ -1,7 +1,11 @@
 # NorthPay Branding
 
-Current identity (Dec 2026): **blue / white / yellow** — white "North" + yellow
-"Pay" on blue; N-arrow with yellow NFC waves.
+Two palettes, one logo (the N-arrow with NFC waves):
+
+| Where | Palette | Assets |
+|---|---|---|
+| **Marketing**: banner, poster, pitch, LinkedIn, README hero | **blue / white / yellow**: white "North" + yellow "Pay" on blue; N-arrow with yellow NFC waves | this folder |
+| **Product**: Android app icon and screens, merchant / admin portal, favicon, statements | **bright blue + black**: blue N-arrow and "Pay" (`#0869F6`), black "orth" on white (white on dark); blue gradient app icon | [`product/`](product/README.md) |
 
 ## Master assets (JPG)
 - `northpay-banner-wide.jpg` — wide banner: "Bangladesh's Next-Gen SoftPOS ·
