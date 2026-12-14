@@ -7,6 +7,7 @@
 | [PITCH.md](PITCH.md) | Investors | The pitch narrative, following the 18-slide deck |
 | [BANK-PARTNERSHIP.md](BANK-PARTNERSHIP.md) | Acquiring banks | What NorthPay needs, what the bank gets, responsibility split, 100-merchant / 90-day pilot |
 | [BANK-TARGETS.md](BANK-TARGETS.md) | Founder (internal) | Ranked sponsor-bank shortlist with evidence, first emails and a tracking table. Not for sending to banks |
+| [SOFTPOS-SDK-SHORTLIST.md](SOFTPOS-SDK-SHORTLIST.md) | Founder / engineering (internal) | Certified SoftPOS SDK vendors compared, first and backup choice, what the bank must provide, vendor questions |
 | [ROADMAP.md](ROADMAP.md) | Investors, banks | 18-month milestones by quarter, hiring plan per funding scenario |
 | [FINANCIALS.md](FINANCIALS.md) | Investors | Illustrative 3-year projections with every assumption, use of funds, ask scenarios |
 | [SECURITY.md](SECURITY.md) | Banks, reviewers | Threat model, PCI scope reduction, data protection, MFA, incident response, disclosure |
