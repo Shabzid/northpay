@@ -115,3 +115,16 @@ This compares the repo (Phases 1–3 as built) with the uploaded master prompt
 | Seed: 14 days on all 8 rails + cash, catalog, every eKYC state, disputes, velocity alerts | `prisma/seed.ts`, `prisma/seed-activity.ts` | run `pnpm db:seed` |
 
 Ledger account names differ from the spec's, by design (the chart predates it): `SCHEME_RECEIVABLE` = ISSUER_RECEIVABLE, `MERCHANT_PAYABLE:<mid>` = MERCHANT_PAYABLE, `MDR_FEE_INCOME` = ACQUIRER_MDR_REVENUE, `INTERCHANGE_PAYABLE` = INTERCHANGE_EXPENSE, `SCHEME_FEE_PAYABLE` = SCHEME_FEE_EXPENSE, `SETTLEMENT_BANK` = SETTLEMENT_BANK_OUTFLOW. The pass-through costs are booked as liabilities to the issuer and the network, which is what they are until net settlement.
+
+## Phase 4: portal (§7)
+
+| Requirement | Status |
+|---|---|
+| Next.js App Router, TypeScript, Tailwind, Lucide, Recharts, `components/ui` primitives | Done (`merchant-portal/`) |
+| Shell: collapsible 240 px `#F6F6F6` sidebar, white workspace, `#E5E7EB` hairlines, `/` search, Today / 7D / 30D / Custom, EN \| বাংলা, role switcher | Done (`components/shell/app-shell.tsx`) |
+| `formatBDT` → `৳ 1,25,000.00` | Done (`lib/format.ts`, BigInt-safe, Indian grouping, Bengali digits) |
+| Merchant: dashboard, transactions + receipt drawer (Refund / Void / Resend), settlements (CSV + PDF), items, terminals (+ Pair New Phone OTP / QR) | Done |
+| Admin: merchants eKYC + MDR / CVM, terminals (attestation, velocity, kill switch with confirmation), clearing (pipeline, run batch, fee split, QR incentive), disputes (SLA countdowns) | Done |
+| `lib/api.ts` with sandbox fallback on all 8 rails | Done (`lib/api.ts`, `lib/seed.ts`) |
+| `/pay/[reference]` hosted payment link with `qrcode.react` | Done |
+| `npm run lint` and `npm run build` with zero TypeScript errors | Passing (lint, `tsc --noEmit` and `next build`) |
