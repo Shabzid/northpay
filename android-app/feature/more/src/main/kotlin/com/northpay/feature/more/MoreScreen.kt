@@ -54,6 +54,7 @@ import com.northpay.core.designsystem.component.NpSegmentedTabs
 import com.northpay.core.designsystem.component.NpSwitch
 import com.northpay.core.designsystem.component.NpTextButton
 import com.northpay.core.designsystem.component.NpTopBar
+import com.northpay.core.designsystem.component.NpWordmark
 import com.northpay.core.designsystem.component.localDigits
 import com.northpay.core.designsystem.preview.NpPreviews
 import com.northpay.core.designsystem.theme.LocalAppLanguage
@@ -170,6 +171,10 @@ fun MoreScreen(state: MoreUiState, onEvent: (MoreEvent) -> Unit, onLanguage: (Ap
                         divider = false,
                     )
                 }
+            }
+
+            Box(Modifier.fillMaxWidth().padding(vertical = NpSpacing.xl), contentAlignment = Alignment.Center) {
+                NpWordmark(height = 24.dp)
             }
         }
     }

@@ -3,6 +3,7 @@
 import { CheckCircle2, Clock, ShieldCheck, XCircle } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useCallback, useEffect, useState } from 'react';
+import { Wordmark } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody } from '@/components/ui/card';
 import { Loading } from '@/components/ui/states';
@@ -111,7 +112,7 @@ export function PayLinkView({ reference }: { reference: string }) {
         </div>
       )}
       <div className="mt-4 flex items-center justify-center gap-1.5 text-xs text-ink-faint">
-        <ShieldCheck size={12} /> Secured by NorthPay · NPSB Bangla QR
+        <ShieldCheck size={12} /> Secured by <Wordmark className="h-3.5" /> · NPSB Bangla QR
       </div>
     </div>
   );

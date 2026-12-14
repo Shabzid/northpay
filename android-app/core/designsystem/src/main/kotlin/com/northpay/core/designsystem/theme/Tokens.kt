@@ -18,7 +18,7 @@ object NpColors {
     val InkSecondary = Color(0xFF666666)
     val InkDisabled = Color(0xFFA3A3A3)
 
-    val Cobalt = Color(0xFF006AFF)
+    val Cobalt = Color(0xFF0869F6) // NorthPay brand blue (branding/product)
     val CobaltDisabled = Color(0xFFB3D1FF)
     val CobaltTint = Color(0xFFE6F0FF)
     val Black = Color(0xFF111111)

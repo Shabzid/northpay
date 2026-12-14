@@ -4,8 +4,8 @@ import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YA
 import { formatBDT, formatDate, type Lang } from '@/lib/format';
 import type { Dashboard } from '@/lib/types';
 
-const GROSS = '#006a4e';
-const NET = '#1a56db';
+const GROSS = '#0869f6'; // brand blue
+const NET = '#0d9488'; // teal, dashed, so the blue gross line shows through
 
 export function GrossNetChart({ series, lang }: { series: Dashboard['series']; lang: Lang }) {
   const data = series.map((s) => ({ date: s.date, gross: s.grossPoisha / 100, net: s.netPoisha / 100, count: s.count }));

@@ -5,7 +5,7 @@
 | Identity | Used for | Palette |
 |---|---|---|
 | **Marketing** (this folder) | Banner, poster, pitch deck, one-pager, LinkedIn, README | **Blue / white / yellow** — white "North" + yellow "Pay" on blue; N-arrow with yellow NFC waves |
-| **Product** | Android app and merchant portal | Bright blue + black, kept in `branding/product/` once the product-brand branch is merged |
+| **Product** | Android app icon and screens, merchant / admin portal, favicon, statements | **Bright blue + black** — blue N-arrow and "Pay" (`#0869F6`), black "orth" on white (white on dark); blue gradient app icon. Assets and guide: [`product/`](product/README.md) |
 
 ## Master assets (JPG)
 

@@ -3,6 +3,7 @@
 import { Printer } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { Wordmark } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Loading } from '@/components/ui/states';
 import { merchantApi } from '@/lib/api';
@@ -39,8 +40,8 @@ function Statement() {
       </div>
       <div className="flex items-start justify-between border-b-2 border-ink pb-4">
         <div>
-          <div className="text-lg font-bold">NorthPay</div>
-          <div className="text-xs text-ink-muted">Merchant settlement statement</div>
+          <Wordmark className="h-8" />
+          <div className="mt-1 text-xs text-ink-muted">Merchant settlement statement</div>
         </div>
         <div className="text-right text-xs">
           <div className="font-semibold">{m.legalName}</div>

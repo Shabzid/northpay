@@ -15,9 +15,9 @@ import { SWITCH_LABEL } from '@/lib/payments';
 import { useLoad, usePortal } from '@/lib/portal';
 
 const SPLIT = [
-  { key: 'interchangePoisha', label: 'Interchange (issuer)', color: '#1a56db' },
+  { key: 'interchangePoisha', label: 'Interchange (issuer)', color: '#0891b2' },
   { key: 'schemeFeePoisha', label: 'Scheme / switch fee', color: '#7e3af2' },
-  { key: 'acquirerMarginPoisha', label: 'Acquirer margin', color: '#006a4e' },
+  { key: 'acquirerMarginPoisha', label: 'Acquirer margin', color: '#0869f6' },
   { key: 'vatPoisha', label: 'VAT (NBR)', color: '#d97706' },
 ] as const;
 
