@@ -127,7 +127,9 @@ await wait(7000);
 
 // 2 · Simulator log (the signed calls the Android app makes)
 if (SIM_LOG) {
-  const lines = readFileSync(SIM_LOG, 'utf8').split('\n').filter((l) => l.trim() && !l.startsWith('>'));
+  const lines = readFileSync(SIM_LOG, 'utf8')
+    .replace(/\u001b\[[0-9;]*m/g, '') // drop terminal colour codes
+    .split('\n').filter((l) => l.trim() && !l.startsWith('>'));
   await page.setContent(`<html><head><style>
     body{margin:0;background:#0b1220;color:#d7e3f4;font:15px/1.45 Menlo,Consolas,monospace;padding:28px 40px;box-sizing:border-box;height:100vh;overflow:hidden}
     .h{color:#F5B800;font-weight:bold;margin-top:8px} .ok{color:#9be29b}
