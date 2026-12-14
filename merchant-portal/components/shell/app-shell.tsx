@@ -8,7 +8,7 @@ import { AppIcon, Wordmark } from '@/components/brand/logo';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
-import { signOut, type Role } from '@/lib/api';
+import { backendMode, signOut, type BackendMode, type Role } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { presetRange, usePortal, type RangePreset } from '@/lib/portal';
 import { NAV } from './nav';
@@ -91,6 +91,16 @@ function SideNav({ role, collapsed }: { role: Role; collapsed: boolean }) {
 function TopBar({ role }: { role: Role }) {
   const router = useRouter();
   const { t, lang, setLang, range, setRange, source, session } = usePortal();
+  const [mode, setMode] = useState<BackendMode>('unknown');
+  useEffect(() => {
+    let on = true;
+    void backendMode().then((m) => on && setMode(m));
+    return () => {
+      on = false;
+    };
+  }, []);
+  // "Live API" only when the backend says it is not in sandbox mode; otherwise the API is labelled sandbox.
+  const badge = source !== 'live' ? 'seed' : mode === 'production' ? 'live' : 'sandboxApi';
   const s = session(role);
   const [customOpen, setCustomOpen] = useState(false);
 
@@ -138,11 +148,20 @@ function TopBar({ role }: { role: Role }) {
           ]}
         />
         <span
-          className={cn('hidden items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium lg:inline-flex', source === 'live' ? 'bg-success/10 text-success' : 'bg-warning/15 text-warning-ink')}
-          title={source === 'live' ? 'Data from the NorthPay API' : 'Not signed in or API unreachable: showing sandbox seed data'}
+          className={cn(
+            'hidden items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium lg:inline-flex',
+            badge === 'live' ? 'bg-success/10 text-success' : badge === 'sandboxApi' ? 'bg-brand/10 text-brand' : 'bg-warning/15 text-warning-ink',
+          )}
+          title={
+            badge === 'live'
+              ? 'Data from the NorthPay production API'
+              : badge === 'sandboxApi'
+                ? 'Data from the NorthPay API in sandbox mode: no real money moves'
+                : 'Not signed in or API unreachable: showing sandbox seed data'
+          }
         >
           {source === 'live' ? <Radio size={12} /> : <Database size={12} />}
-          {t(source === 'live' ? 'source.live' : 'source.sandbox')}
+          {t(badge === 'live' ? 'source.live' : badge === 'sandboxApi' ? 'source.sandboxApi' : 'source.sandbox')}
         </span>
         {s ? (
           <div className="flex items-center gap-2">

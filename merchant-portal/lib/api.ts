@@ -95,6 +95,18 @@ export async function resendSignInCode(mfaToken: string): Promise<{ maskedMobile
   return authPost('/v1/auth/merchant/mfa/resend', { mfaToken });
 }
 
+// ── backend mode (sandbox or production), read once from /health ──
+export type BackendMode = 'sandbox' | 'production' | 'unknown';
+let modePromise: Promise<BackendMode> | null = null;
+/** Asks the backend whether it runs in sandbox mode. Anything but an explicit `sandbox: false` counts as not production. */
+export function backendMode(): Promise<BackendMode> {
+  modePromise ??= fetch(`${BASE}/health`, { cache: 'no-store' })
+    .then((r) => r.json())
+    .then((j: { sandbox?: unknown }) => (j.sandbox === false ? 'production' : j.sandbox === true ? 'sandbox' : 'unknown'))
+    .catch(() => 'unknown' as const);
+  return modePromise;
+}
+
 // ── data source tracking (shown as a badge in the top bar) ──
 let lastSource: Source = 'sandbox';
 const listeners = new Set<() => void>();
