@@ -1,0 +1,11 @@
+plugins {
+    alias(libs.plugins.northpay.android.feature)
+}
+
+android {
+    namespace = "com.northpay.feature.checkout"
+}
+
+dependencies {
+    implementation(project(":core:nfc"))
+}

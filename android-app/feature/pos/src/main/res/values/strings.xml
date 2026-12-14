@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="tap_cancel">Cancel</string>
+    <string name="tap_prompt">Hold card or phone here</string>
+    <string name="tap_prompt_sub">Near the top of this phone, until you hear the tone</string>
+    <string name="tap_reading">Keep holding…</string>
+    <string name="tap_authorizing">Authorizing with bank…</string>
+    <string name="tap_approved">Approved</string>
+    <string name="tap_declined">Declined</string>
+    <string name="tap_unconfirmed_title">Couldn\'t confirm payment</string>
+    <string name="tap_unconfirmed_body">The bank may have approved it. Check Transactions before charging this customer again.</string>
+    <string name="tap_read_error">Couldn\'t read card</string>
+    <string name="tap_try_again">Try Again</string>
+    <string name="tap_switch_qr">Switch to Bangla QR</string>
+    <string name="tap_check_transactions">Back to payment types</string>
+    <string name="tap_duplicate_title">Same card, same amount</string>
+    <string name="tap_duplicate_body">%1$s just paid this amount. Charge it again?</string>
+    <string name="tap_duplicate_confirm">Charge again</string>
+    <string name="tap_nfc_off">Turn on NFC to accept taps</string>
+    <string name="tap_open_settings">Open NFC settings</string>
+    <string name="tap_simulated_only">This device has no NFC reader. Use the Sandbox Dev Bar.</string>
+    <string name="pin_title">Customer: enter your PIN</string>
+    <string name="pin_hint">Hand the phone to the customer. Keys are shuffled each time.</string>
+    <string name="pin_clear">Clear</string>
+    <string name="pin_ok">OK</string>
+    <string name="pin_sandbox">Sandbox PIN pad. Production uses the certified MPoC SDK\'s PIN screen.</string>
+    <string name="pin_digits">%1$s digits entered</string>
+    <string name="reason_card_moved">Card moved too fast. Hold it still until you hear the tone.</string>
+    <string name="reason_multiple_cards">More than one card detected. Present one card only.</string>
+    <string name="reason_communication">The card stopped responding. Try again.</string>
+    <string name="reason_not_supported">This card type isn\'t accepted on this terminal.</string>
+    <string name="reason_not_payment">That isn\'t a payment card.</string>
+    <string name="reason_timed_out">No card was presented in time.</string>
+    <string name="reason_nfc_off">NFC is turned off on this phone.</string>
+    <string name="reason_pin_cancelled">PIN entry was cancelled.</string>
+    <string name="reason_generic">The card couldn\'t be read.</string>
+    <string name="dev_bar_title">SANDBOX DEV BAR</string>
+    <string name="dev_approve">Approve</string>
+    <string name="dev_pin">Require PIN</string>
+    <string name="dev_decline">Decline</string>
+    <string name="dev_read_error">Read Error</string>
+    <string name="dev_qr_pay">Simulate customer payment (bKash)</string>
+
+    <string name="qr_title">Bangla QR</string>
+    <string name="qr_scan_to_pay">Scan to pay</string>
+    <string name="qr_waiting">Waiting for customer scan…</string>
+    <string name="qr_creating">Creating QR…</string>
+    <string name="qr_paid">Paid</string>
+    <string name="qr_paid_via">Paid via %1$s</string>
+    <string name="qr_expired">QR expired. Make a new one to try again.</string>
+    <string name="qr_expired_short">Expired</string>
+    <string name="qr_new">New QR</string>
+    <string name="qr_expires_in">Expires in %1$s</string>
+    <string name="qr_failed">The payment didn\'t go through.</string>
+    <string name="qr_accepted">Any bank or MFS app with Bangla QR</string>
+    <string name="qr_label">Bangla QR</string>
+</resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="items_title">Items</string>
+    <string name="items_create">Create Item</string>
+    <string name="items_edit">Edit Item</string>
+    <string name="items_search">Search items or categories</string>
+    <string name="items_count">%1$s items</string>
+    <string name="items_empty">No items yet. Create one to sell it from the Library.</string>
+    <string name="items_no_match">No items match “%1$s”.</string>
+    <string name="items_favorite">Favourite</string>
+    <string name="items_unfavorite">Remove from favourites</string>
+    <string name="item_name">Name</string>
+    <string name="item_price">Price</string>
+    <string name="item_price_invalid">Enter a price above ৳0</string>
+    <string name="item_category">Category</string>
+    <string name="item_category_hint">e.g. Café, Grocery</string>
+    <string name="item_color">Tile colour</string>
+    <string name="item_color_n">Colour %1$d</string>
+    <string name="item_photo">Photo</string>
+    <string name="item_photo_add">Add photo</string>
+    <string name="item_photo_change">Change photo</string>
+    <string name="item_photo_remove">Remove photo</string>
+    <string name="item_delete">Delete item</string>
+    <string name="item_delete_confirm">Delete “%1$s”? It will be removed from the Library. Past sales are not affected.</string>
+    <string name="item_default_category">General</string>
+</resources>

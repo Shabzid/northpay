@@ -8,6 +8,10 @@
  *   xx.96 -> switch unavailable (AcquirerUnavailableError; nothing reached the issuer)
  *   anything else -> 00 Approved
  *
+ * Sandbox kernels may also carry a response code in their `sandbox.` EMV envelope (`sbxRc`), so a
+ * device's developer bar can force an issuer decline without changing the sale amount. Only the
+ * sandbox switch reads it; a production switch never receives a `sandbox.` envelope.
+ *
  * Bangla QR: registerQr() records a pending QR; simulatePayment() marks it paid as a payer bank/MFS
  * would via NPSB; qrStatusInquiry() answers like NPSB TSI.
  */
@@ -35,6 +39,19 @@ interface QrRecord {
   payerInstitution?: string;
   paidAt?: Date;
   paidAmount?: Poisha;
+}
+
+const FORCEABLE_CODES = new Set(['05', '51', '54', '55']);
+
+/** Reads `sbxRc` from a sandbox kernel envelope; ignores anything else. */
+export function sandboxResponseCode(blob: string): string | undefined {
+  if (!blob.startsWith('sandbox.')) return undefined;
+  try {
+    const data = JSON.parse(Buffer.from(blob.slice('sandbox.'.length), 'base64url').toString('utf8')) as { sbxRc?: unknown };
+    return typeof data.sbxRc === 'string' && FORCEABLE_CODES.has(data.sbxRc) ? data.sbxRc : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 const AUTH_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ0123456789';
@@ -85,6 +102,8 @@ export class SandboxAcquirerAdapter implements AcquirerSwitchAdapter {
   async authorize(req: CardAuthRequest): Promise<AuthResponse> {
     this.sent.push(toAuthorizationMessage(req));
     await this.latency();
+    const forced = sandboxResponseCode(req.encryptedEmvBlob);
+    if (forced) return { approved: false, responseCode: forced, message: RESPONSE_MESSAGES[forced]!, rrn: this.nextRrn() };
     const o = this.outcomeFor(req.amount);
     if (o === 'TIMEOUT') throw new AcquirerTimeoutError('Sandbox switch timeout');
     if (o === 'UNAVAILABLE') throw new AcquirerUnavailableError('Sandbox switch unavailable');

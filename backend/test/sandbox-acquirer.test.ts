@@ -27,6 +27,14 @@ describe('SandboxAcquirerAdapter', () => {
     expect(await acq.authorize({ ...ctx, ...card, amount: poisha(amount) })).toMatchObject({ approved: false, responseCode: code });
   });
 
+  it('honours a response code forced by a sandbox kernel envelope', async () => {
+    const env = (o: object) => 'sandbox.' + Buffer.from(JSON.stringify(o)).toString('base64url');
+    expect(await acq.authorize({ ...ctx, ...card, encryptedEmvBlob: env({ v: 1, sbxRc: '51' }), amount: poisha(150_000) })).toMatchObject({ approved: false, responseCode: '51' });
+    // Unknown codes and non-sandbox blobs are ignored.
+    expect(await acq.authorize({ ...ctx, ...card, encryptedEmvBlob: env({ v: 1, sbxRc: '00x' }), amount: poisha(150_000) })).toMatchObject({ approved: true });
+    expect(await acq.authorize({ ...ctx, ...card, encryptedEmvBlob: 'sandbox.!!notjson', amount: poisha(150_000) })).toMatchObject({ approved: true });
+  });
+
   it('simulates timeouts and outages', async () => {
     await expect(acq.authorize({ ...ctx, ...card, amount: poisha(100_091) })).rejects.toBeInstanceOf(AcquirerTimeoutError);
     await expect(acq.authorize({ ...ctx, ...card, amount: poisha(100_096) })).rejects.toBeInstanceOf(AcquirerUnavailableError);

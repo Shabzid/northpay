@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Lets payment/PIN screens hide other apps' overlay windows (API 31+, tapjacking defence). -->
+    <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS" />
+</manifest>
