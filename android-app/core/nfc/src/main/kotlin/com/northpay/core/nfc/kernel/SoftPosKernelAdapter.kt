@@ -29,6 +29,16 @@ interface SoftPosKernelAdapter {
     suspend fun readCard(request: KernelTransactionRequest, onEvent: (KernelEvent) -> Unit): KernelOutcome
 
     /**
+     * Who shows the PIN-on-glass keypad. A certified kernel owns PIN entry ([PinEntry.KERNEL]): the app then
+     * calls [captureOnlinePin] and must not draw a keypad of its own. Only the sandbox kernel lets the app
+     * show its stand-in pad, and [KernelPolicy] refuses that in a release build.
+     */
+    val pinEntry: PinEntry get() = PinEntry.APP_SANDBOX_PAD
+
+    /** Run the kernel's own certified PIN entry. Called only when [pinEntry] is [PinEntry.KERNEL]. */
+    suspend fun captureOnlinePin(card: KernelCardResult): PinResult = PinResult.Cancelled
+
+    /**
      * Attach an online PIN captured by the PIN-on-glass component to the kernel result. The encrypted PIN
      * goes inside the kernel's encrypted blob; the returned card reports `cvm = ONLINE_PIN`.
      */
@@ -43,6 +53,15 @@ data class KernelDescriptor(
     val certified: Boolean,
     val supportedSchemes: Set<CardScheme>,
 )
+
+/** Where the online PIN is entered. */
+enum class PinEntry {
+    /** The app's [com.northpay.core.nfc.sandbox.SandboxPinPad]: sandbox and debug builds only. */
+    APP_SANDBOX_PAD,
+
+    /** The certified SDK's isolated PIN component. Required in release builds. */
+    KERNEL,
+}
 
 enum class ReaderAvailability { READY, NFC_DISABLED, NFC_UNSUPPORTED, SIMULATED_ONLY }
 

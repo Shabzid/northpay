@@ -19,6 +19,7 @@ import com.northpay.core.network.SubmitResult
 import com.northpay.core.network.TerminalCredentials
 import com.northpay.core.nfc.kernel.CvmRequirement
 import com.northpay.core.nfc.kernel.KernelTransactionRequest
+import com.northpay.core.nfc.kernel.PinEntry
 import com.northpay.core.nfc.kernel.PinResult
 import com.northpay.core.nfc.kernel.SoftPosKernelAdapter
 import com.northpay.core.nfc.kernel.TryAgainReason
@@ -128,7 +129,7 @@ class TapToPayViewModel @Inject constructor(
         when (result) {
             is NfcSessionResult.Success -> {
                 feedback.cardRead()
-                if (result.cvmRequirement == CvmRequirement.ONLINE_PIN) startPin(result.card) else authorize(result.card)
+                if (result.cvmRequirement == CvmRequirement.ONLINE_PIN) requestPin(result.card) else authorize(result.card)
             }
             is NfcSessionResult.Duplicate -> {
                 duplicateCard = result.card
@@ -200,6 +201,19 @@ class TapToPayViewModel @Inject constructor(
     }
 
     // ── PIN-on-glass (sandbox pad; a certified MPoC SDK supplies its own PIN screen) ──
+    /**
+     * A certified kernel shows its own PIN screen and hands back ciphertext; only the sandbox kernel uses
+     * the in-app stand-in pad below.
+     */
+    private suspend fun requestPin(card: KernelCardResult) {
+        if (kernel.pinEntry != PinEntry.KERNEL) return startPin(card)
+        show(TapToPayUiState.Authorizing)
+        when (val result = kernel.captureOnlinePin(card)) {
+            is PinResult.Captured -> authorize(kernel.completeOnlinePin(card, result))
+            else -> show(TapToPayUiState.ReadError(ReadErrorReason.PIN_CANCELLED))
+        }
+    }
+
     private fun startPin(card: KernelCardResult) {
         wipePin()
         pinCard = card

@@ -7,6 +7,7 @@ import com.northpay.core.nfc.kernel.KernelDescriptor
 import com.northpay.core.nfc.kernel.KernelEvent
 import com.northpay.core.nfc.kernel.KernelOutcome
 import com.northpay.core.nfc.kernel.KernelTransactionRequest
+import com.northpay.core.nfc.kernel.PinEntry
 import com.northpay.core.nfc.kernel.PinResult
 import com.northpay.core.nfc.kernel.ReaderAvailability
 import com.northpay.core.nfc.kernel.SoftPosKernelAdapter
@@ -52,6 +53,11 @@ class MpocSdkKernelAdapter(private val sdk: MpocSdkBridge) : SoftPosKernelAdapte
     )
 
     override fun availability() = sdk.isReady()
+
+    /** The SDK's certified PIN component takes the PIN; the app never draws a keypad. */
+    override val pinEntry = PinEntry.KERNEL
+
+    override suspend fun captureOnlinePin(card: KernelCardResult): PinResult = sdk.captureOnlinePin(card)
 
     override suspend fun readCard(request: KernelTransactionRequest, onEvent: (KernelEvent) -> Unit): KernelOutcome =
         when (val o = sdk.transact(request, onEvent)) {
