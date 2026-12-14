@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">NorthPay</string>
+    <string name="session_ended_title">Terminal signed out</string>
+    <string name="session_ended_body">This terminal can no longer take payments (%1$s). Contact your acquirer, then activate again.</string>
+    <string name="attestation_required">Device check needed. Re-verifying this phone…</string>
+</resources>

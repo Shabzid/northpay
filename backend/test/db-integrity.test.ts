@@ -18,6 +18,7 @@ afterAll(() => prisma.$disconnect());
 function saleData(overrides: Record<string, unknown> = {}) {
   return {
     rail: 'CONTACTLESS' as const,
+    paymentMethod: 'NFC_CARD' as const,
     merchantId: fx.merchant.id,
     terminalId: fx.terminal.id,
     idempotencyKey: 'idem-0000000000000001',

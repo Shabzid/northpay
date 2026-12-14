@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navigation -->
+    <string name="nav_checkout">Checkout</string>
+    <string name="nav_transactions">Transactions</string>
+    <string name="nav_items">Items</string>
+    <string name="nav_more">More</string>
+
+    <!-- Payment lifecycle -->
+    <string name="status_approved">Approved</string>
+    <string name="status_authorized">Authorized</string>
+    <string name="status_clearing">Clearing</string>
+    <string name="status_settled">Settled</string>
+    <string name="status_refunded">Refunded</string>
+    <string name="status_partially_refunded">Part refunded</string>
+    <string name="status_voided">Voided</string>
+    <string name="status_declined">Declined</string>
+    <string name="status_pending">Pending</string>
+    <string name="status_failed">Failed</string>
+    <string name="status_reversed">Reversed</string>
+    <string name="status_cash">Recorded</string>
+
+    <!-- Payment methods -->
+    <string name="method_tap">Tap to Pay</string>
+    <string name="method_bangla_qr">Bangla QR</string>
+    <string name="method_cash">Cash</string>
+    <string name="method_payment_link">Payment link</string>
+    <string name="qr_incentive">QR incentive eligible</string>
+    <string name="method_refund">Refund</string>
+
+    <string name="sandbox_badge">SANDBOX</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_done">Done</string>
+    <string name="action_save">Save</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_continue">Continue</string>
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_remove">Remove</string>
+    <string name="error_network">Could not reach NorthPay. Check the internet connection and try again.</string>
+    <string name="error_generic">Something went wrong (%1$s).</string>
+    <string name="label_tid">TID</string>
+    <string name="label_mid">MID</string>
+    <string name="decline_05">Do not honour</string>
+    <string name="decline_51">Insufficient funds</string>
+    <string name="decline_54">Card expired</string>
+    <string name="decline_55">Incorrect PIN or verification required</string>
+    <string name="decline_59">Declined for security (suspected fraud or repeated tap). Try another card or Bangla QR.</string>
+    <string name="decline_other">Declined by the card issuer</string>
+</resources>

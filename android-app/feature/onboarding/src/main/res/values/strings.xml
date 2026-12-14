@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="act_welcome">Turn this phone into a card terminal</string>
+    <string name="act_welcome_body">Accept tap-to-pay cards and wallets, Bangla QR and cash. Enter the activation code from your NorthPay merchant portal.</string>
+    <string name="act_code">Activation code</string>
+    <string name="act_code_hint">e.g. ACT-7K2M-9QXD</string>
+    <string name="act_send_otp">Send OTP</string>
+    <string name="act_otp_title">Enter the 6-digit code</string>
+    <string name="act_otp_body">Sent by SMS to %1$s for terminal %2$s.</string>
+    <string name="act_otp">OTP</string>
+    <string name="act_sandbox_hint">Sandbox: use 123456</string>
+    <string name="act_activate">Activate terminal</string>
+    <string name="act_change_code">Use a different code</string>
+    <string name="act_resend">Resend OTP</string>
+    <string name="act_resend_in">Resend in %1$s s</string>
+    <string name="act_securing">Securing this device…</string>
+    <string name="act_footer">The device is bound to your terminal with a hardware key. Card numbers never leave the secure card reader.</string>
+</resources>

@@ -3,7 +3,15 @@
   "compilerOptions": {
     "outDir": "dist",
     "rootDir": ".",
-    "types": ["node"]
+    "types": [
+      "node"
+    ],
+    "declaration": false
   },
-  "include": ["src", "test", "prisma/*.ts"]
+  "include": [
+    "src",
+    "test",
+    "prisma/*.ts",
+    "scripts"
+  ]
 }

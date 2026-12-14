@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="act_welcome">এই ফোনকে কার্ড টার্মিনালে পরিণত করুন</string>
+    <string name="act_welcome_body">ট্যাপ-টু-পে কার্ড ও ওয়ালেট, বাংলা কিউআর এবং নগদ গ্রহণ করুন। আপনার NorthPay মার্চেন্ট পোর্টালের অ্যাক্টিভেশন কোড দিন।</string>
+    <string name="act_code">অ্যাক্টিভেশন কোড</string>
+    <string name="act_code_hint">যেমন: ACT-7K2M-9QXD</string>
+    <string name="act_send_otp">ওটিপি পাঠান</string>
+    <string name="act_otp_title">৬ অঙ্কের কোডটি দিন</string>
+    <string name="act_otp_body">টার্মিনাল %2$s এর জন্য %1$s নম্বরে এসএমএস পাঠানো হয়েছে।</string>
+    <string name="act_otp">ওটিপি</string>
+    <string name="act_sandbox_hint">স্যান্ডবক্স: ১২৩৪৫৬ দিন</string>
+    <string name="act_activate">টার্মিনাল চালু করুন</string>
+    <string name="act_change_code">অন্য কোড ব্যবহার করুন</string>
+    <string name="act_resend">আবার ওটিপি পাঠান</string>
+    <string name="act_resend_in">%1$s সেকেন্ড পরে আবার পাঠান</string>
+    <string name="act_securing">ডিভাইসটি সুরক্ষিত করা হচ্ছে…</string>
+    <string name="act_footer">একটি হার্ডওয়্যার কী দিয়ে ডিভাইসটি আপনার টার্মিনালের সাথে যুক্ত। কার্ড নম্বর কখনও নিরাপদ কার্ড রিডারের বাইরে যায় না।</string>
+</resources>

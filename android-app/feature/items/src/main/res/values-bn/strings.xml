@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="items_title">পণ্য</string>
+    <string name="items_create">পণ্য যোগ করুন</string>
+    <string name="items_edit">পণ্য সম্পাদনা</string>
+    <string name="items_search">পণ্য বা ক্যাটাগরি খুঁজুন</string>
+    <string name="items_count">%1$sটি পণ্য</string>
+    <string name="items_empty">এখনও কোনো পণ্য নেই। লাইব্রেরি থেকে বিক্রি করতে একটি তৈরি করুন।</string>
+    <string name="items_no_match">“%1$s” এর সাথে কোনো পণ্য মেলেনি।</string>
+    <string name="items_favorite">প্রিয়</string>
+    <string name="items_unfavorite">প্রিয় থেকে সরান</string>
+    <string name="item_name">নাম</string>
+    <string name="item_price">দাম</string>
+    <string name="item_price_invalid">৳০ এর বেশি দাম দিন</string>
+    <string name="item_category">ক্যাটাগরি</string>
+    <string name="item_category_hint">যেমন: ক্যাফে, মুদি</string>
+    <string name="item_color">টাইলের রং</string>
+    <string name="item_color_n">রং %1$d</string>
+    <string name="item_photo">ছবি</string>
+    <string name="item_photo_add">ছবি যোগ করুন</string>
+    <string name="item_photo_change">ছবি বদলান</string>
+    <string name="item_photo_remove">ছবি সরান</string>
+    <string name="item_delete">পণ্য মুছুন</string>
+    <string name="item_delete_confirm">“%1$s” মুছবেন? এটি লাইব্রেরি থেকে সরে যাবে। আগের বিক্রিতে কোনো প্রভাব পড়বে না।</string>
+    <string name="item_default_category">সাধারণ</string>
+</resources>

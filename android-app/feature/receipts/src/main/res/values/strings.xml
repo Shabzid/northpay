@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="receipt_new_sale">New Sale</string>
+    <string name="receipt_paid">%1$s Paid</string>
+    <string name="receipt_change">Change %1$s</string>
+    <string name="receipt_question">How would you like your receipt?</string>
+    <string name="receipt_whatsapp">Send via WhatsApp</string>
+    <string name="receipt_sms">Text (SMS)</string>
+    <string name="receipt_email">Email</string>
+    <string name="receipt_show_qr">Show QR Receipt</string>
+    <string name="receipt_qr_hint">Customer scans to open the receipt on their phone.</string>
+    <string name="receipt_none">No Receipt</string>
+    <string name="receipt_mobile">Mobile number</string>
+    <string name="receipt_email_address">Email address</string>
+    <string name="receipt_send">Send</string>
+    <string name="receipt_sent_to">Sent to %1$s</string>
+    <string name="receipt_send_failed">Couldn\'t send: %1$s</string>
+    <string name="receipt_split">Split payment</string>
+    <string name="receipt_cash_text">%1$s\nCash sale: %2$s\nReceived %3$s · Change %4$s\nRef %5$s\nThank you!</string>
+    <string name="receipt_resend">Resend receipt</string>
+    <string name="receipt_qr_unavailable">QR receipts are available for card and Bangla QR payments.</string>
+</resources>

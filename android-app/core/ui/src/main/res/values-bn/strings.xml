@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_checkout">চেকআউট</string>
+    <string name="nav_transactions">লেনদেন</string>
+    <string name="nav_items">পণ্য</string>
+    <string name="nav_more">আরও</string>
+
+    <string name="status_approved">অনুমোদিত</string>
+    <string name="status_authorized">অনুমোদিত (অপেক্ষমাণ)</string>
+    <string name="status_clearing">ক্লিয়ারিং</string>
+    <string name="status_settled">নিষ্পন্ন</string>
+    <string name="status_refunded">ফেরত দেওয়া হয়েছে</string>
+    <string name="status_partially_refunded">আংশিক ফেরত</string>
+    <string name="status_voided">বাতিল</string>
+    <string name="status_declined">প্রত্যাখ্যাত</string>
+    <string name="status_pending">অপেক্ষমাণ</string>
+    <string name="status_failed">ব্যর্থ</string>
+    <string name="status_reversed">রিভার্সড</string>
+    <string name="status_cash">রেকর্ড করা হয়েছে</string>
+
+    <string name="method_tap">ট্যাপ টু পে</string>
+    <string name="method_bangla_qr">বাংলা কিউআর</string>
+    <string name="method_cash">নগদ</string>
+    <string name="method_payment_link">পেমেন্ট লিংক</string>
+    <string name="qr_incentive">কিউআর প্রণোদনার যোগ্য</string>
+    <string name="method_refund">ফেরত</string>
+
+    <string name="sandbox_badge">স্যান্ডবক্স</string>
+    <string name="action_retry">আবার চেষ্টা করুন</string>
+    <string name="action_cancel">বাতিল</string>
+    <string name="action_done">সম্পন্ন</string>
+    <string name="action_save">সংরক্ষণ</string>
+    <string name="action_delete">মুছুন</string>
+    <string name="action_continue">চালিয়ে যান</string>
+    <string name="action_back">ফিরে যান</string>
+    <string name="action_close">বন্ধ করুন</string>
+    <string name="action_remove">সরান</string>
+    <string name="error_network">নর্থপে-তে সংযোগ করা যায়নি। ইন্টারনেট সংযোগ দেখে আবার চেষ্টা করুন।</string>
+    <string name="error_generic">কিছু একটা সমস্যা হয়েছে (%1$s)।</string>
+    <string name="label_tid">টিআইডি</string>
+    <string name="label_mid">এমআইডি</string>
+    <string name="decline_05">কার্ড ইস্যুকারী অনুমোদন দেয়নি</string>
+    <string name="decline_51">অপর্যাপ্ত ব্যালেন্স</string>
+    <string name="decline_54">কার্ডের মেয়াদ শেষ</string>
+    <string name="decline_55">ভুল পিন বা যাচাই প্রয়োজন</string>
+    <string name="decline_59">নিরাপত্তার কারণে প্রত্যাখ্যাত (সন্দেহজনক বা পুনরাবৃত্ত ট্যাপ)। অন্য কার্ড বা বাংলা কিউআর ব্যবহার করুন।</string>
+    <string name="decline_other">কার্ড ইস্যুকারী প্রত্যাখ্যান করেছে</string>
+</resources>
