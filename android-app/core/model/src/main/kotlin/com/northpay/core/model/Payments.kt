@@ -22,6 +22,10 @@ data class KernelCardResult(
     val cvm: CvmMethod,
     /** Opaque, kernel-encrypted online authorisation data (tag 55 / ARQC), forwarded as-is. */
     val encryptedEmvBlob: String,
+    /** Application cryptogram (9F26), hex. Not card data: the backend hashes it for replay protection. */
+    val arqc: String? = null,
+    /** Terminal unpredictable number (9F37), hex. */
+    val unpredictableNumber: String? = null,
 )
 
 /** `POST /v1/terminal/sales`. `card` is set for CONTACTLESS and absent for BANGLA_QR. */
@@ -84,10 +88,71 @@ data class TransactionDto(
     /** Set once the sale is in a settlement (payout) batch. */
     val settlementId: String? = null,
     val settlementCycle: SettlementCycle? = null,
+    val paymentMethod: PaymentMethod? = null,
+    val switchRail: SwitchRail? = null,
+    val interchangePoisha: Long? = null,
+    val schemeFeePoisha: Long? = null,
+    /** Bangla QR payment of at most 2,000 BDT (Bangladesh Bank P2M incentive). */
+    val qrIncentiveEligible: Boolean = false,
+    val paymentLinkNote: String? = null,
 ) {
     val isFinal get() = state != TxnState.INITIATED && state != TxnState.AUTHORIZED
     val refundablePoisha get() = if (type == TxnType.SALE && state == TxnState.CAPTURED || state == TxnState.REFUNDED) amountPoisha - refundedAmountPoisha else 0
 }
+
+/** `POST /v1/terminal/cash-sales`. The idempotency key is the local cash sale id, so a resend never duplicates. */
+@Serializable
+data class CashSaleRequest(val amountPoisha: Long, val idempotencyKey: String, val tenderedPoisha: Long? = null)
+
+/** `POST /v1/terminal/payment-links`. */
+@Serializable
+data class PaymentLinkRequest(val amountPoisha: Long, val idempotencyKey: String, val note: String? = null)
+
+@Serializable
+data class PaymentLinkResponse(val transaction: TransactionDto, val replayed: Boolean, val url: String)
+
+/** `GET /v1/terminal/transactions/:id/tsi`: NPSB Transaction Status Inquiry. */
+@Serializable
+data class TsiResponse(
+    val transactionId: String,
+    val reference: String? = null,
+    /** PENDING, PAID, EXPIRED or FAILED. */
+    val status: String,
+    val state: TxnState,
+    val rrn: String? = null,
+    val payerInstitution: String? = null,
+    val expiresAt: String? = null,
+    val qrIncentiveEligible: Boolean = false,
+    val checkedAt: String? = null,
+)
+
+/** Item library entry shared with the portal (`/v1/terminal/items`). */
+@Serializable
+data class CatalogItemDto(
+    val id: String,
+    val nameEn: String,
+    val nameBn: String? = null,
+    val pricePaisa: Long,
+    val category: String? = null,
+    val vatBps: Int = 0,
+    val tileColorHex: String? = null,
+    val imageUrl: String? = null,
+    val isFavorite: Boolean = false,
+    val active: Boolean = true,
+    val updatedAt: String? = null,
+)
+
+@Serializable
+data class CatalogItemInput(
+    val nameEn: String,
+    val nameBn: String? = null,
+    val pricePaisa: Long,
+    val category: String? = null,
+    val vatBps: Int = 0,
+    val tileColorHex: String? = null,
+    val isFavorite: Boolean = false,
+    val active: Boolean = true,
+)
 
 @Serializable
 data class TransactionPage(val items: List<TransactionDto>, val nextCursor: String? = null)

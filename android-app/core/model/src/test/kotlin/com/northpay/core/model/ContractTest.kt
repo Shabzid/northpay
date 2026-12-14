@@ -60,6 +60,23 @@ class ContractTest {
         assertEquals(true, t.isFinal)
     }
 
+    @Test fun `cryptogram fields are hex only and never look like card data`() {
+        val c = card.copy(arqc = "1A2B3C4D5E6F7081", unpredictableNumber = "9A8B7C6D")
+        val json = NorthPayJson.encodeToJsonElement(KernelCardResult.serializer(), c).jsonObject
+        assertEquals("1A2B3C4D5E6F7081", json["arqc"]!!.jsonPrimitive.content)
+        assertFalse(keys(json).any(CardDataGuard::isForbiddenField))
+        assertFalse(CardDataGuard.containsSensitiveCardData(json.toString()))
+    }
+
+    @Test fun `cash sale and TSI contracts`() {
+        assertEquals(
+            """{"amountPoisha":45000,"idempotencyKey":"cash_abcdefghijklmnop","tenderedPoisha":50000}""",
+            NorthPayJson.encodeToString(CashSaleRequest.serializer(), CashSaleRequest(45_000, "cash_abcdefghijklmnop", 50_000)),
+        )
+        val tsi = NorthPayJson.decodeFromString(TsiResponse.serializer(), """{"transactionId":"x","status":"PAID","state":"CAPTURED","payerInstitution":"bKash","qrIncentiveEligible":true}""")
+        assertEquals("PAID", tsi.status)
+    }
+
     @Test fun `parses the error envelope`() {
         val e = NorthPayJson.decodeFromString(ApiErrorEnvelope.serializer(), """{"error":{"code":"TERMINAL_KILLED","message":"disabled"}}""")
         assertEquals("TERMINAL_KILLED", e.error.code)

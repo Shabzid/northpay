@@ -54,5 +54,6 @@ internal object PreviewData {
         HistoryEntry.Remote(txn("t4", 25_000, today.minusDays(1), 19, 2, type = TxnType.REFUND, last4 = "0119")),
         HistoryEntry.Remote(txn("t5", 310_000, today.minusDays(1), 16, 44, scheme = CardScheme.TAKAPAY, last4 = "9031", settled = true)),
         HistoryEntry.Remote(txn("t6", 9_000, today.minusDays(3), 10, 15, state = TxnState.VOIDED)),
+        HistoryEntry.Remote(txn("t8", 54_000, today.minusDays(3), 9, 40, scheme = CardScheme.UNIONPAY, last4 = "6210")),
     )
 }

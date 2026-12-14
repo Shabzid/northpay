@@ -21,6 +21,8 @@
     <string name="method_tap">ট্যাপ টু পে</string>
     <string name="method_bangla_qr">বাংলা কিউআর</string>
     <string name="method_cash">নগদ</string>
+    <string name="method_payment_link">পেমেন্ট লিংক</string>
+    <string name="qr_incentive">কিউআর প্রণোদনার যোগ্য</string>
     <string name="method_refund">ফেরত</string>
 
     <string name="sandbox_badge">স্যান্ডবক্স</string>
@@ -40,6 +42,7 @@
     <string name="decline_05">কার্ড ইস্যুকারী অনুমোদন দেয়নি</string>
     <string name="decline_51">অপর্যাপ্ত ব্যালেন্স</string>
     <string name="decline_54">কার্ডের মেয়াদ শেষ</string>
-    <string name="decline_55">ভুল পিন</string>
+    <string name="decline_55">ভুল পিন বা যাচাই প্রয়োজন</string>
+    <string name="decline_59">নিরাপত্তার কারণে প্রত্যাখ্যাত (সন্দেহজনক বা পুনরাবৃত্ত ট্যাপ)। অন্য কার্ড বা বাংলা কিউআর ব্যবহার করুন।</string>
     <string name="decline_other">কার্ড ইস্যুকারী প্রত্যাখ্যান করেছে</string>
 </resources>

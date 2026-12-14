@@ -72,11 +72,16 @@ This compares the repo (Phases 1–3 as built) with the uploaded master prompt
 | :--- | :--- |
 | Square POS screens (checkout, cart, tender, tap takeover, QR, receipt, transactions, items, more) | Met (Phase 3) |
 | Sandbox Dev Bar: Visa, Mastercard, TakaPay, UnionPay, Apple Pay, Google Pay, Samsung Pay, Require PIN, Decline, Read Error | Had Approve / PIN / Decline / Read Error → **fixed** |
-| Tender badges include Samsung Pay | **Gap → fixed** |
+| Tender badges include Samsung Pay | Already met (Phase 3) |
 | Transactions filter chips: All, Visa, Mastercard, TakaPay, UnionPay, Wallets, Bangla QR, Cash | Had All / Tap / QR / Cash / Refunds → **fixed** (Refunds kept) |
 | Receipt labels like `TakaPay (NPSB) •••• 1029` | **Gap → fixed** |
 | Business modes change the checkout | Saved but not applied → **fixed** |
-| Live NPSB TSI pill on the QR screen | **Gap → fixed** |
+| Live NPSB TSI pill on the QR screen | **Gap → fixed** (polls `/tsi` every 3 s; shows status and check time; ≤ ৳2,000 incentive hint) |
+| Tap timeout 30 s; ARQC + unpredictable number sent for replay protection | Timeout was longer; cryptogram not sent → **fixed** |
+| Payment Link tender (share URL, wait for NPSB) | Shown as "not connected" → **fixed** (creates link, share sheet, TSI polling, records payment) |
+| Cash sales and cash refunds reach the backend (portal totals) | Device-only → **fixed** (`BackOfficeSync`, idempotent on the local cash id; history de-duplicates) |
+| Item library shared with the portal | Device-only → **fixed** (push dirty items, tombstoned deletes, pull portal edits) |
+| Integrity warning on the tender screen (debug / emulator) | **Gap → fixed** (WARN banner; BLOCK still enforced on Tap and by the backend) |
 
 ## 7. Different by design (deliberately unchanged)
 

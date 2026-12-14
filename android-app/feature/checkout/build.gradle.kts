@@ -8,4 +8,6 @@ android {
 
 dependencies {
     implementation(project(":core:nfc"))
+    implementation(project(":core:network"))
+    implementation(project(":core:security"))
 }

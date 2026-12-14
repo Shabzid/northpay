@@ -7,12 +7,17 @@ import com.northpay.core.model.ApiErrorEnvelope
 import com.northpay.core.model.AttestationResponse
 import com.northpay.core.model.AttestationSubmitRequest
 import com.northpay.core.model.BatchSummary
+import com.northpay.core.model.CashSaleRequest
+import com.northpay.core.model.CatalogItemDto
+import com.northpay.core.model.CatalogItemInput
 import com.northpay.core.model.CloseBatchResponse
 import com.northpay.core.model.CreateSaleRequest
 import com.northpay.core.model.MerchantRegistrationRequest
 import com.northpay.core.model.MerchantRegistrationResponse
 import com.northpay.core.model.NonceResponse
 import com.northpay.core.model.NorthPayJson
+import com.northpay.core.model.PaymentLinkRequest
+import com.northpay.core.model.PaymentLinkResponse
 import com.northpay.core.model.ReceiptShare
 import com.northpay.core.model.RefundRequest
 import com.northpay.core.model.SaleResponse
@@ -21,12 +26,14 @@ import com.northpay.core.model.TerminalActivationRequest
 import com.northpay.core.model.TerminalConfig
 import com.northpay.core.model.TransactionDto
 import com.northpay.core.model.TransactionPage
+import com.northpay.core.model.TsiResponse
 import com.northpay.core.model.TxnState
 import com.northpay.core.model.VoidRequest
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import okhttp3.Call
 import okhttp3.Callback
@@ -99,6 +106,25 @@ class NorthPayApi(baseUrl: String, private val client: OkHttpClient) {
     suspend fun sendReceipt(transactionId: String, req: SendReceiptRequest) =
         post("/v1/terminal/transactions/$transactionId/receipt", req, SendReceiptRequest.serializer(), JsonElement.serializer())
 
+    /** Mirrors a cash sale recorded on the device. Idempotent on the local cash id. */
+    suspend fun createCashSale(req: CashSaleRequest) = post("/v1/terminal/cash-sales", req, CashSaleRequest.serializer(), SaleResponse.serializer())
+
+    /** Creates a shareable hosted payment page (Bangla QR underneath) for remote customers. */
+    suspend fun createPaymentLink(req: PaymentLinkRequest) =
+        post("/v1/terminal/payment-links", req, PaymentLinkRequest.serializer(), PaymentLinkResponse.serializer())
+
+    /** NPSB Transaction Status Inquiry for a pending Bangla QR / payment link. */
+    suspend fun tsi(transactionId: String) = get("/v1/terminal/transactions/$transactionId/tsi", TsiResponse.serializer())
+
+    suspend fun items(): List<CatalogItemDto> = get("/v1/terminal/items", ListSerializer(CatalogItemDto.serializer()))
+
+    suspend fun createItem(input: CatalogItemInput) = post("/v1/terminal/items", input, CatalogItemInput.serializer(), CatalogItemDto.serializer())
+
+    suspend fun updateItem(id: String, input: CatalogItemInput) =
+        send("PUT", "/v1/terminal/items/$id", NorthPayJson.encodeToString(CatalogItemInput.serializer(), input), CatalogItemDto.serializer())
+
+    suspend fun deleteItem(id: String) { send("DELETE", "/v1/terminal/items/$id", null, JsonElement.serializer()) }
+
     /** SANDBOX ONLY: simulate the customer paying a Bangla QR from their bank / MFS app. */
     suspend fun sandboxPayQr(reference: String, payerInstitution: String = "bKash") =
         postRaw("/v1/sandbox/qr/$reference/pay", """{"payerInstitution":"$payerInstitution"}""", JsonElement.serializer())
@@ -118,6 +144,11 @@ class NorthPayApi(baseUrl: String, private val client: OkHttpClient) {
     private suspend fun <T> postRaw(path: String, json: String, out: KSerializer<T>): T {
         val url = base.newBuilder().encodedPath(path).build()
         return call(Request.Builder().url(url).post(json.toByteArray().toRequestBody(JSON)).build(), out)
+    }
+
+    private suspend fun <T> send(method: String, path: String, json: String?, out: KSerializer<T>): T {
+        val url = base.newBuilder().encodedPath(path).build()
+        return call(Request.Builder().url(url).method(method, json?.toByteArray()?.toRequestBody(JSON)).build(), out)
     }
 
     private suspend fun <T> call(request: Request, out: KSerializer<T>): T {

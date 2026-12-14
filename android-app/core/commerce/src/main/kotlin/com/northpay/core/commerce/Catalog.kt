@@ -12,6 +12,10 @@ data class CatalogItem(
     /** content:// URI of a merchant photo, if any. */
     val imageUri: String? = null,
     val favorite: Boolean = false,
+    /** Id of the same item in the backend item library (shared with the portal); null until first pushed. */
+    val remoteId: String? = null,
+    /** Changed on this device since the last push. */
+    val dirty: Boolean = true,
 ) {
     init {
         require(name.isNotBlank()) { "name required" }
@@ -24,7 +28,24 @@ data class CatalogItem(
     fun matches(query: String): Boolean = query.isBlank() || name.contains(query.trim(), ignoreCase = true) || category.contains(query.trim(), ignoreCase = true)
 }
 
-enum class BusinessMode { QUICK_SALE, RETAIL, CAFE_RESTAURANT, SERVICES }
+/**
+ * How the counter works. It decides which checkout tab opens first: a keypad for quick sales and services,
+ * the item grid for retail and cafés.
+ */
+enum class BusinessMode {
+    QUICK_SALE, RETAIL, CAFE_RESTAURANT, SERVICES;
+
+    val opensLibrary: Boolean get() = this == RETAIL || this == CAFE_RESTAURANT
+}
+
+/** Hex of each item tile swatch, in index order (matches the design-system palette), for the portal. */
+object SwatchHex {
+    val all = listOf("#DCE9FF", "#DDF3E4", "#FFE9D6", "#FFDCE0", "#EDE3FF", "#FFF4C7", "#D9F2F2", "#EBEBEB")
+
+    fun of(index: Int): String = all[index.coerceIn(all.indices)]
+
+    fun indexOf(hex: String?): Int = all.indexOfFirst { it.equals(hex?.trim(), ignoreCase = true) }.coerceAtLeast(0)
+}
 
 /** Sample catalogue for a new sandbox terminal, so Library is never empty on first run. */
 object SampleCatalog {

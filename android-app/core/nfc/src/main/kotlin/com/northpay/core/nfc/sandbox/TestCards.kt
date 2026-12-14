@@ -30,14 +30,15 @@ enum class TestCard(
     VISA_CREDIT("Visa credit", "A0000000031010", "VISA CREDIT", CardScheme.VISA, "476173", "0119"),
     MASTERCARD_DEBIT("Mastercard debit", "A0000000041010", "DEBIT MASTERCARD", CardScheme.MASTERCARD, "541333", "4111"),
     UNIONPAY_DEBIT("UnionPay debit", "A000000333010101", "UnionPay Debit", CardScheme.UNIONPAY, "622126", "8888"),
-    TAKAPAY_DEBIT("TakaPay debit", KnownAids.TAKAPAY_PLACEHOLDER_RID + "0101", "TAKAPAY", CardScheme.TAKAPAY, "999901", "2026"),
+    TAKAPAY_DEBIT("TakaPay debit", KnownAids.TAKAPAY_PLACEHOLDER_RID + "0101", "TAKAPAY", CardScheme.TAKAPAY, "999901", "1029"),
     AMEX("American Express", "A000000025010801", "AMERICAN EXPRESS", CardScheme.AMEX, "374245", "1001"),
     GOOGLE_PAY_VISA("Google Pay (Visa)", "A0000000031010", "VISA", CardScheme.VISA, "476173", "7788", WalletType.GOOGLE_PAY),
+    GOOGLE_PAY_MASTERCARD("Google Pay (Mastercard)", "A0000000041010", "MASTERCARD", CardScheme.MASTERCARD, "541333", "3344", WalletType.GOOGLE_PAY),
     SAMSUNG_PAY_MASTERCARD("Samsung Pay (Mastercard)", "A0000000041010", "MASTERCARD", CardScheme.MASTERCARD, "541333", "6612", WalletType.SAMSUNG_PAY),
-    APPLE_PAY_VISA("Apple Pay (Visa)", "A0000000031010", "VISA", CardScheme.VISA, "476173", "5150", WalletType.APPLE_PAY),
+    APPLE_PAY_VISA("Apple Pay (Visa)", "A0000000031010", "VISA", CardScheme.VISA, "476173", "4242", WalletType.APPLE_PAY),
 
     /** Dev Bar "Require PIN": always asks for online PIN. */
-    PIN_REQUIRED_VISA("Visa (PIN required)", "A0000000031010", "VISA DEBIT", CardScheme.VISA, "476173", "4242", forcePin = true),
+    PIN_REQUIRED_VISA("Visa (PIN required)", "A0000000031010", "VISA DEBIT", CardScheme.VISA, "476173", "0042", forcePin = true),
     /** Dev Bar "Decline": the issuer answers 51 Insufficient funds. */
     DECLINED_INSUFFICIENT_FUNDS("Visa (insufficient funds)", "A0000000031010", "VISA DEBIT", CardScheme.VISA, "476173", "0051", sandboxResponseCode = "51"),
 

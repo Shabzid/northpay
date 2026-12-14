@@ -1,5 +1,6 @@
 package com.northpay.feature.checkout
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -20,10 +22,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Contactless
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.QrCode2
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -65,18 +70,29 @@ import com.northpay.core.designsystem.theme.NpColors
 import com.northpay.core.designsystem.theme.NpSpacing
 import com.northpay.core.designsystem.theme.NpType
 import com.northpay.core.nfc.kernel.ReaderAvailability
+import com.northpay.core.security.integrity.IntegrityReport
+import com.northpay.core.ui.component.text
 import com.northpay.core.ui.R as UiR
 
 @Composable
-fun TenderRoute(onBack: () -> Unit, onTapToPay: () -> Unit, onBanglaQr: () -> Unit, onCash: () -> Unit, viewModel: TenderViewModel = hiltViewModel()) {
+fun TenderRoute(
+    onBack: () -> Unit,
+    onTapToPay: () -> Unit,
+    onBanglaQr: () -> Unit,
+    onCash: () -> Unit,
+    onPaid: (saleComplete: Boolean) -> Unit = {},
+    viewModel: TenderViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshReader() }
+    LaunchedEffect(Unit) { viewModel.effect.collect { if (it is TenderEffect.Paid) onPaid(it.saleComplete) } }
     androidx.activity.compose.BackHandler { viewModel.back(); onBack() }
     TenderScreen(
         state,
         onBack = { viewModel.back(); onBack() },
         onTapToPay = onTapToPay, onBanglaQr = onBanglaQr, onCash = onCash,
         onSplit = viewModel::split, onClearSplit = viewModel::clearSplit,
+        onCreateLink = { viewModel.createLink() }, onDismissLink = viewModel::dismissLink, onSimulateLink = viewModel::simulateLinkPayment,
     )
 }
 
@@ -89,9 +105,11 @@ fun TenderScreen(
     onCash: () -> Unit,
     onSplit: (Long) -> Boolean,
     onClearSplit: () -> Unit,
+    onCreateLink: () -> Unit = {},
+    onDismissLink: () -> Unit = {},
+    onSimulateLink: () -> Unit = {},
 ) {
     var splitOpen by rememberSaveable { mutableStateOf(false) }
-    var linkInfo by rememberSaveable { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().background(NpColors.Surface)) {
         NpTopBar(
@@ -114,6 +132,10 @@ fun TenderScreen(
                 if (state.isSplitPortion) NpTextButton(stringResource(R.string.tender_split_reset), onClearSplit)
             }
 
+            if (state.integrity != IntegrityReport.Verdict.ALLOW) {
+                IntegrityBanner(state.integrity)
+                Spacer(Modifier.height(12.dp))
+            }
             TapHeroCard(state.reader, enabled = state.canTender, onClick = onTapToPay)
             Spacer(Modifier.height(8.dp))
             NpSectionHeader(stringResource(R.string.tender_other), Modifier.padding(horizontal = 0.dp))
@@ -134,9 +156,8 @@ fun TenderScreen(
                 NpListRow(
                     title = stringResource(R.string.tender_link_title),
                     subtitle = stringResource(R.string.tender_link_subtitle),
-                    leading = { NpIconTile(Icons.Outlined.Link, tint = NpColors.InkDisabled) },
-                    trailing = { NpStatusBadge(stringResource(R.string.tender_link_unavailable), NpTone.Neutral, dot = false) },
-                    onClick = { linkInfo = true }, divider = false,
+                    leading = { NpIconTile(Icons.Outlined.Link) },
+                    onClick = onCreateLink, enabled = state.canTender, chevron = true, divider = false,
                 )
             }
 
@@ -158,16 +179,67 @@ fun TenderScreen(
     }
 
     if (splitOpen) SplitDialog(state.remainingPoisha, onDismiss = { splitOpen = false }) { portion -> if (onSplit(portion)) splitOpen = false }
-    if (linkInfo) {
-        AlertDialog(
-            onDismissRequest = { linkInfo = false },
-            containerColor = NpColors.Surface,
-            shape = RoundedCornerShape(12.dp),
-            title = { Text(stringResource(R.string.tender_link_title), style = NpType.Section) },
-            text = { Text(stringResource(R.string.tender_link_explain), style = NpType.Body) },
-            confirmButton = { NpTextButton(stringResource(UiR.string.action_close), { linkInfo = false }) },
-        )
+    if (state.link != LinkUi.Idle) LinkDialog(state.link, state.devTools, onDismissLink, onCreateLink, onSimulateLink)
+}
+
+@Composable
+private fun IntegrityBanner(verdict: IntegrityReport.Verdict) {
+    val block = verdict == IntegrityReport.Verdict.BLOCK
+    val tint = if (block) NpColors.Crimson else NpColors.Amber
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(tint.copy(alpha = 0.10f)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Filled.Warning, null, tint = tint)
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(if (block) R.string.tender_integrity_block else R.string.tender_integrity_warn), style = NpType.BodySmall, color = NpColors.Ink)
     }
+}
+
+@Composable
+private fun LinkDialog(link: LinkUi, devTools: Boolean, onDismiss: () -> Unit, onRetry: () -> Unit, onSimulate: () -> Unit) {
+    val context = LocalContext.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = NpColors.Surface,
+        shape = RoundedCornerShape(12.dp),
+        title = { Text(stringResource(R.string.tender_link_title), style = NpType.Section) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                when (link) {
+                    LinkUi.Idle, LinkUi.Creating -> Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(Modifier.size(20.dp), color = NpColors.Cobalt, strokeWidth = 2.dp)
+                        Spacer(Modifier.width(12.dp))
+                        Text(stringResource(R.string.tender_link_creating), style = NpType.Body)
+                    }
+                    is LinkUi.Ready -> {
+                        AmountDisplay(link.amountPoisha, style = NpType.DisplayAmountCompact)
+                        Text(link.url, style = NpType.BodySmall, color = NpColors.Cobalt)
+                        Text(stringResource(R.string.tender_link_explain), style = NpType.BodySmall, color = NpColors.InkSecondary)
+                        val tone = when (link.status) { "PAID" -> NpTone.Success; "PENDING" -> NpTone.Pending; else -> NpTone.Danger }
+                        NpStatusBadge(stringResource(R.string.tender_link_status, link.status), tone)
+                    }
+                    is LinkUi.Failed -> Text(link.error.text(), style = NpType.Body, color = NpColors.Crimson)
+                }
+            }
+        },
+        confirmButton = {
+            when (link) {
+                is LinkUi.Ready -> NpTextButton(stringResource(R.string.tender_link_share), {
+                    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, link.url)
+                    context.startActivity(Intent.createChooser(send, null))
+                })
+                is LinkUi.Failed -> NpTextButton(stringResource(R.string.tender_link_retry), onRetry)
+                else -> {}
+            }
+        },
+        dismissButton = {
+            Row {
+                if (devTools && link is LinkUi.Ready && link.status == "PENDING") NpTextButton(stringResource(R.string.tender_link_simulate), onSimulate)
+                NpTextButton(stringResource(UiR.string.action_close), onDismiss)
+            }
+        },
+    )
 }
 
 /** The big "Tap to Pay on Phone" card: contactless mark, scheme word marks, reader status. */

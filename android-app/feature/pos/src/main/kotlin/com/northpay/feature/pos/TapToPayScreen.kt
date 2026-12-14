@@ -343,19 +343,30 @@ private fun DevBar(onDev: (DevAction) -> Unit, enabled: Boolean) {
     Column(Modifier.fillMaxWidth().background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 12.dp, vertical = 8.dp)) {
         Text(stringResource(R.string.dev_bar_title), style = NpType.Caption, color = NpColors.Amber)
         Spacer(Modifier.height(6.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(
-                DevAction.APPROVE to R.string.dev_approve,
-                DevAction.REQUIRE_PIN to R.string.dev_pin,
-                DevAction.DECLINE to R.string.dev_decline,
-                DevAction.READ_ERROR to R.string.dev_read_error,
-            ).forEach { (action, label) ->
+        // Two rows of five: the seven rails / wallets, then the three failure paths.
+        DevAction.entries.chunked(5).forEachIndexed { row, actions ->
+          if (row > 0) Spacer(Modifier.height(6.dp))
+          Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            actions.forEach { action ->
+                val label = when (action) {
+                    DevAction.VISA -> R.string.dev_visa
+                    DevAction.MASTERCARD -> R.string.dev_mastercard
+                    DevAction.TAKAPAY -> R.string.dev_takapay
+                    DevAction.UNIONPAY -> R.string.dev_unionpay
+                    DevAction.APPLE_PAY -> R.string.dev_apple_pay
+                    DevAction.GOOGLE_PAY -> R.string.dev_google_pay
+                    DevAction.SAMSUNG_PAY -> R.string.dev_samsung_pay
+                    DevAction.REQUIRE_PIN -> R.string.dev_pin
+                    DevAction.DECLINE -> R.string.dev_decline
+                    DevAction.READ_ERROR -> R.string.dev_read_error
+                }
                 Box(
                     Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, NpColors.TakeoverHairline, RoundedCornerShape(8.dp))
                         .clickable(enabled = enabled, role = Role.Button) { onDev(action) }.padding(horizontal = 4.dp),
                     contentAlignment = Alignment.Center,
                 ) { Text(stringResource(label), style = NpType.Caption, color = if (enabled) Color.White else Color.White.copy(alpha = 0.4f), textAlign = TextAlign.Center, maxLines = 2) }
             }
+          }
         }
     }
 }

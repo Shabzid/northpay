@@ -45,7 +45,19 @@ import java.io.IOException
 import javax.inject.Inject
 
 /** Sandbox Dev Bar actions: each drives the real kernel → backend path with a sandbox test card. */
-enum class DevAction { APPROVE, REQUIRE_PIN, DECLINE, READ_ERROR }
+/** Sandbox Dev Bar buttons (spec §6): each drives one card / wallet / outcome through the real kernel → backend path. */
+enum class DevAction(val card: TestCard) {
+    VISA(TestCard.VISA_CREDIT),
+    MASTERCARD(TestCard.MASTERCARD_DEBIT),
+    TAKAPAY(TestCard.TAKAPAY_DEBIT),
+    UNIONPAY(TestCard.UNIONPAY_DEBIT),
+    APPLE_PAY(TestCard.APPLE_PAY_VISA),
+    GOOGLE_PAY(TestCard.GOOGLE_PAY_MASTERCARD),
+    SAMSUNG_PAY(TestCard.SAMSUNG_PAY_MASTERCARD),
+    REQUIRE_PIN(TestCard.PIN_REQUIRED_VISA),
+    DECLINE(TestCard.DECLINED_INSUFFICIENT_FUNDS),
+    READ_ERROR(TestCard.REMOVED_EARLY),
+}
 
 @HiltViewModel
 class TapToPayViewModel @Inject constructor(
@@ -267,12 +279,7 @@ class TapToPayViewModel @Inject constructor(
     // ── Sandbox Dev Bar ──
     fun dev(action: DevAction) {
         if (!_state.value.devBar) return
-        val card = when (action) {
-            DevAction.APPROVE -> if (amount.value <= (config?.merchant?.cvmLimitPoisha ?: 0)) TestCard.VISA_CREDIT else TestCard.GOOGLE_PAY_VISA
-            DevAction.REQUIRE_PIN -> TestCard.PIN_REQUIRED_VISA
-            DevAction.DECLINE -> TestCard.DECLINED_INSUFFICIENT_FUNDS
-            DevAction.READ_ERROR -> TestCard.REMOVED_EARLY
-        }
+        val card = action.card
         viewModelScope.launch {
             if (!simulatedTaps.isWaiting) {
                 val ui = _state.value.ui

@@ -7,7 +7,11 @@
     <string name="txn_all_settled">Nothing waiting to settle</string>
     <string name="txn_search">Search last 4, RRN or amount</string>
     <string name="txn_filter_all">All</string>
-    <string name="txn_filter_tap">Tap to Pay</string>
+    <string name="txn_filter_visa">Visa</string>
+    <string name="txn_filter_mastercard">Mastercard</string>
+    <string name="txn_filter_takapay">TakaPay</string>
+    <string name="txn_filter_unionpay">UnionPay</string>
+    <string name="txn_filter_wallets">Wallets</string>
     <string name="txn_filter_qr">Bangla QR</string>
     <string name="txn_filter_cash">Cash</string>
     <string name="txn_filter_refunds">Refunds</string>

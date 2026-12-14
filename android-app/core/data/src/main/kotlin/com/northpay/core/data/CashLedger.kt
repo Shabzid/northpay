@@ -18,11 +18,17 @@ data class CashSale(
     val atEpochMs: Long,
     val note: String = "",
     val refunded: Boolean = false,
-)
+    /** Backend transaction id once mirrored to the CASH rail (amount only; no customer data exists for cash). */
+    val syncedTxnId: String? = null,
+    val refundSynced: Boolean = false,
+) {
+    val needsSync: Boolean get() = syncedTxnId == null || (refunded && !refundSynced)
+}
 
 /**
- * Cash sales are recorded on the device: no money moves through the acquirer, so the backend has
- * no rail for them. They appear in Transactions next to card and QR sales and in the EOD view.
+ * Cash sales are recorded on the device first, so the counter keeps working offline. No money moves through the
+ * acquirer; [com.northpay.softpos.sync.CashSync] mirrors each sale (and its refund) to the backend's CASH rail
+ * so the merchant portal reports total takings. They appear in Transactions next to card and QR sales.
  */
 class CashLedger(file: File, private val clock: () -> Long = System::currentTimeMillis) {
     private val store = JsonFileStore(file, ListSerializer(CashSale.serializer()))
@@ -39,6 +45,10 @@ class CashLedger(file: File, private val clock: () -> Long = System::currentTime
     fun get(id: String): CashSale? = _sales.value.firstOrNull { it.id == id }
 
     fun markRefunded(id: String) = _sales.update { list -> list.map { if (it.id == id) it.copy(refunded = true) else it }.also(store::write) }
+
+    fun markSynced(id: String, txnId: String) = _sales.update { list -> list.map { if (it.id == id) it.copy(syncedTxnId = txnId) else it }.also(store::write) }
+
+    fun markRefundSynced(id: String) = _sales.update { list -> list.map { if (it.id == id) it.copy(refundSynced = true) else it }.also(store::write) }
 
     companion object {
         const val MAX_KEPT = 2_000

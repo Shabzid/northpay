@@ -7,7 +7,11 @@
     <string name="txn_all_settled">নিষ্পত্তির অপেক্ষায় কিছু নেই</string>
     <string name="txn_search">শেষ ৪ অঙ্ক, আরআরএন বা পরিমাণ খুঁজুন</string>
     <string name="txn_filter_all">সব</string>
-    <string name="txn_filter_tap">ট্যাপ টু পে</string>
+    <string name="txn_filter_visa">ভিসা</string>
+    <string name="txn_filter_mastercard">মাস্টারকার্ড</string>
+    <string name="txn_filter_takapay">টাকাপে</string>
+    <string name="txn_filter_unionpay">ইউনিয়নপে</string>
+    <string name="txn_filter_wallets">ওয়ালেট</string>
     <string name="txn_filter_qr">বাংলা কিউআর</string>
     <string name="txn_filter_cash">নগদ</string>
     <string name="txn_filter_refunds">ফেরত</string>

@@ -83,10 +83,12 @@ class TransactionsViewModel @Inject constructor(
 
     val state: StateFlow<TransactionsUiState> = combine(loaded, controls, cash.sales) { l, c, cashSales ->
         val today = LocalDate.now(DhakaTime.ZONE)
-        val entries = History.merge(l.remote.map(HistoryEntry::Remote), cashSales.map(HistoryEntry::Cash))
+        val remote = History.dedupeCash(l.remote, cashSales)
+        val todayRemote = History.dedupeCash(l.today, cashSales)
+        val entries = History.merge(remote.map(HistoryEntry::Remote), cashSales.map(HistoryEntry::Cash))
         TransactionsUiState(
             today = today,
-            summary = History.summary(l.today, cashSales, l.remote + l.today, today),
+            summary = History.summary(todayRemote, cashSales, remote + todayRemote, today),
             query = c.query,
             filter = c.filter,
             groups = History.group(entries, c.filter, c.query),

@@ -94,6 +94,8 @@ class MockEmvNfcAdapter(
                 is PresentedCard.Simulated -> "sim:${presented.card.name}"
                 is PresentedCard.Physical -> "nfc:${presented.uidHash}:${app.aid}"
             }
+            val un = hex(4)
+            val arqc = hex(8)
             val card = KernelCardResult(
                 scheme = app.scheme,
                 walletType = wallet,
@@ -103,7 +105,9 @@ class MockEmvNfcAdapter(
                 applicationLabel = app.label?.take(16),
                 tvr = "0000000000",
                 cvm = cvm,
-                encryptedEmvBlob = blob(SandboxEmvData(aid = app.aid, amountPoisha = request.amount.value, currency = request.currencyNumeric, cvm = cvm.name, un = hex(4), atc = hex(2), arqc = hex(8), sbxRc = test?.sandboxResponseCode)),
+                encryptedEmvBlob = blob(SandboxEmvData(aid = app.aid, amountPoisha = request.amount.value, currency = request.currencyNumeric, cvm = cvm.name, un = un, atc = hex(2), arqc = arqc, sbxRc = test?.sandboxResponseCode)),
+                arqc = arqc,
+                unpredictableNumber = un,
             )
             return KernelOutcome.OnlineRequest(card, requirement)
         } catch (e: CardLostException) {

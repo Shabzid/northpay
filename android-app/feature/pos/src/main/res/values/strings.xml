@@ -35,7 +35,13 @@
     <string name="reason_pin_cancelled">PIN entry was cancelled.</string>
     <string name="reason_generic">The card couldn\'t be read.</string>
     <string name="dev_bar_title">SANDBOX DEV BAR</string>
-    <string name="dev_approve">Approve</string>
+    <string name="dev_visa">Visa</string>
+    <string name="dev_mastercard">Mastercard</string>
+    <string name="dev_takapay">TakaPay (NPSB)</string>
+    <string name="dev_unionpay">UnionPay</string>
+    <string name="dev_apple_pay">Apple Pay (CDCVM)</string>
+    <string name="dev_google_pay">Google Pay (CDCVM)</string>
+    <string name="dev_samsung_pay">Samsung Pay (CDCVM)</string>
     <string name="dev_pin">Require PIN</string>
     <string name="dev_decline">Decline</string>
     <string name="dev_read_error">Read Error</string>
@@ -54,4 +60,7 @@
     <string name="qr_failed">The payment didn\'t go through.</string>
     <string name="qr_accepted">Any bank or MFS app with Bangla QR</string>
     <string name="qr_label">Bangla QR</string>
+    <string name="qr_tsi_starting">NPSB status check starting…</string>
+    <string name="qr_tsi_status">NPSB TSI: %1$s · checked %2$s</string>
+    <string name="qr_incentive_hint">Eligible for the Bangla QR merchant incentive (≤ ৳2,000)</string>
 </resources>

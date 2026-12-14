@@ -65,8 +65,7 @@
     <string name="tender_cash_subtitle">Record cash and work out change</string>
     <string name="tender_link_title">Payment Link</string>
     <string name="tender_link_subtitle">Share via WhatsApp or SMS</string>
-    <string name="tender_link_unavailable">Not connected</string>
-    <string name="tender_link_explain">Payment links need the acquirer\'s link service, which is not connected to this terminal yet. Use Bangla QR for remote customers in the meantime.</string>
+    <string name="tender_link_explain">The customer opens the link, sees a Bangla QR and the amount, and pays from any bank or MFS app. This screen updates when NPSB confirms.</string>
     <string name="tender_payments_taken">Payments taken</string>
     <string name="tender_other">Other payment types</string>
 
@@ -78,4 +77,11 @@
     <string name="cash_short">%1$s short</string>
     <string name="cash_complete">Complete sale</string>
     <string name="cash_label">Cash</string>
+    <string name="tender_link_creating">Creating a payment link…</string>
+    <string name="tender_link_status">NPSB TSI: %1$s</string>
+    <string name="tender_link_share">Share link</string>
+    <string name="tender_link_retry">Try again</string>
+    <string name="tender_link_simulate">Simulate pay</string>
+    <string name="tender_integrity_warn">This device failed a security check (debugger or emulator). Fine for sandbox testing; a production build would refuse card payments here.</string>
+    <string name="tender_integrity_block">This device failed a security check. Card payments are blocked until it is fixed.</string>
 </resources>

@@ -65,8 +65,7 @@
     <string name="tender_cash_subtitle">নগদ রেকর্ড করুন ও ফেরত হিসাব করুন</string>
     <string name="tender_link_title">পেমেন্ট লিংক</string>
     <string name="tender_link_subtitle">হোয়াটসঅ্যাপ বা এসএমএসে পাঠান</string>
-    <string name="tender_link_unavailable">সংযুক্ত নয়</string>
-    <string name="tender_link_explain">পেমেন্ট লিংকের জন্য অ্যাকোয়ারারের লিংক সেবা দরকার, যা এখনও এই টার্মিনালে সংযুক্ত হয়নি। আপাতত দূরের গ্রাহকদের জন্য বাংলা কিউআর ব্যবহার করুন।</string>
+    <string name="tender_link_explain">গ্রাহক লিংক খুলে বাংলা কিউআর ও পরিমাণ দেখবেন এবং যেকোনো ব্যাংক বা এমএফএস অ্যাপ দিয়ে পেমেন্ট করবেন। NPSB নিশ্চিত করলে এই স্ক্রিন আপডেট হবে।</string>
     <string name="tender_payments_taken">নেওয়া পেমেন্ট</string>
     <string name="tender_other">অন্যান্য পেমেন্ট পদ্ধতি</string>
 
@@ -78,4 +77,11 @@
     <string name="cash_short">%1$s কম</string>
     <string name="cash_complete">বিক্রি সম্পন্ন করুন</string>
     <string name="cash_label">নগদ</string>
+    <string name="tender_link_creating">পেমেন্ট লিংক তৈরি হচ্ছে…</string>
+    <string name="tender_link_status">NPSB TSI: %1$s</string>
+    <string name="tender_link_share">লিংক শেয়ার করুন</string>
+    <string name="tender_link_retry">আবার চেষ্টা করুন</string>
+    <string name="tender_link_simulate">পেমেন্ট সিমুলেট</string>
+    <string name="tender_integrity_warn">এই ডিভাইস একটি নিরাপত্তা যাচাইয়ে ব্যর্থ হয়েছে (ডিবাগার বা এমুলেটর)। স্যান্ডবক্সে চলবে; প্রোডাকশন বিল্ডে এখানে কার্ড পেমেন্ট বন্ধ থাকবে।</string>
+    <string name="tender_integrity_block">এই ডিভাইস একটি নিরাপত্তা যাচাইয়ে ব্যর্থ হয়েছে। ঠিক না হওয়া পর্যন্ত কার্ড পেমেন্ট বন্ধ।</string>
 </resources>

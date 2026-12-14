@@ -35,7 +35,13 @@
     <string name="reason_pin_cancelled">পিন দেওয়া বাতিল করা হয়েছে।</string>
     <string name="reason_generic">কার্ড পড়া যায়নি।</string>
     <string name="dev_bar_title">স্যান্ডবক্স ডেভ বার</string>
-    <string name="dev_approve">অনুমোদন</string>
+    <string name="dev_visa">ভিসা</string>
+    <string name="dev_mastercard">মাস্টারকার্ড</string>
+    <string name="dev_takapay">টাকাপে (NPSB)</string>
+    <string name="dev_unionpay">ইউনিয়নপে</string>
+    <string name="dev_apple_pay">অ্যাপল পে (CDCVM)</string>
+    <string name="dev_google_pay">গুগল পে (CDCVM)</string>
+    <string name="dev_samsung_pay">স্যামসাং পে (CDCVM)</string>
     <string name="dev_pin">পিন চাই</string>
     <string name="dev_decline">প্রত্যাখ্যান</string>
     <string name="dev_read_error">রিড ত্রুটি</string>
@@ -54,4 +60,7 @@
     <string name="qr_failed">পেমেন্ট সম্পন্ন হয়নি।</string>
     <string name="qr_accepted">বাংলা কিউআর সমর্থিত যেকোনো ব্যাংক বা এমএফএস অ্যাপ</string>
     <string name="qr_label">বাংলা কিউআর</string>
+    <string name="qr_tsi_starting">NPSB স্ট্যাটাস যাচাই শুরু হচ্ছে…</string>
+    <string name="qr_tsi_status">NPSB TSI: %1$s · যাচাই %2$s</string>
+    <string name="qr_incentive_hint">বাংলা কিউআর মার্চেন্ট প্রণোদনার যোগ্য (≤ ৳২,০০০)</string>
 </resources>

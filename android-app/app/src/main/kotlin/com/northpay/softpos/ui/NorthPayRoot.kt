@@ -140,6 +140,7 @@ private fun MainShell() {
                         onTapToPay = { nav.navigate(Routes.TAP) },
                         onBanglaQr = { nav.navigate(Routes.QR) },
                         onCash = { nav.navigate(Routes.CASH) },
+                        onPaid = { complete -> afterPayment(nav, complete) },
                     )
                 }
             }

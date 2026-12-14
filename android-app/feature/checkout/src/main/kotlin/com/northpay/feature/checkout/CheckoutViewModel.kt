@@ -101,6 +101,8 @@ class CheckoutViewModel @Inject constructor(
 
     init {
         if (settings.settings.value.vatByDefault && sale.cart.value.isEmpty) sale.updateCart { it.withVat(true) }
+        // Business mode picks the opening tab: item grid for retail / café, keypad for quick sale / services.
+        if (settings.settings.value.businessMode.opensLibrary) local.update { it.copy(tab = CheckoutTab.LIBRARY) }
     }
 
     /** Default name for a keypad line when the cashier left no note (resolved by the UI). */

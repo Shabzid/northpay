@@ -20,7 +20,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 data class NfcSessionConfig(
     /** How long the tap zone waits for a card before giving up. */
-    val cardTimeoutMs: Long = 60_000,
+    val cardTimeoutMs: Long = 30_000,
     /** EMV "Try Again" outcomes tolerated before the session fails. */
     val maxRetries: Int = 3,
     /** The same card for the same amount within this window is treated as an accidental double tap. */

@@ -2,6 +2,7 @@ package com.northpay.feature.history
 
 import com.northpay.core.common.time.DhakaTime
 import com.northpay.core.data.CashSale
+import com.northpay.core.model.CardScheme
 import com.northpay.core.model.PaymentRail
 import com.northpay.core.model.SettlementCycle
 import com.northpay.core.model.TransactionDto
@@ -29,7 +30,8 @@ sealed interface HistoryEntry {
     }
 }
 
-enum class HistoryFilter { ALL, TAP, QR, CASH, REFUNDS }
+/** The spec's chip row (§6): All, each card scheme, Wallets, Bangla QR, Cash; plus Refunds. */
+enum class HistoryFilter { ALL, VISA, MASTERCARD, TAKAPAY, UNIONPAY, WALLETS, QR, CASH, REFUNDS }
 
 /** A day of transactions under one header. `date` is the Asia/Dhaka business date. */
 data class HistoryGroup(val date: LocalDate, val entries: List<HistoryEntry>)
@@ -44,13 +46,33 @@ data class SalesSummary(
 object History {
     fun matches(entry: HistoryEntry, filter: HistoryFilter): Boolean = when (entry) {
         is HistoryEntry.Cash -> filter == HistoryFilter.ALL || filter == HistoryFilter.CASH
-        is HistoryEntry.Remote -> when (filter) {
-            HistoryFilter.ALL -> true
-            HistoryFilter.CASH -> false
-            HistoryFilter.REFUNDS -> entry.txn.type == TxnType.REFUND
-            HistoryFilter.TAP -> entry.txn.type == TxnType.SALE && entry.txn.rail == PaymentRail.CONTACTLESS
-            HistoryFilter.QR -> entry.txn.type == TxnType.SALE && entry.txn.rail == PaymentRail.BANGLA_QR
+        is HistoryEntry.Remote -> {
+            val t = entry.txn
+            val sale = t.type == TxnType.SALE
+            val card = sale && t.rail == PaymentRail.CONTACTLESS
+            fun scheme(s: CardScheme) = card && t.walletType == null && t.scheme == s
+            when (filter) {
+                HistoryFilter.ALL -> true
+                HistoryFilter.VISA -> scheme(CardScheme.VISA)
+                HistoryFilter.MASTERCARD -> scheme(CardScheme.MASTERCARD)
+                HistoryFilter.TAKAPAY -> scheme(CardScheme.TAKAPAY)
+                HistoryFilter.UNIONPAY -> scheme(CardScheme.UNIONPAY)
+                HistoryFilter.WALLETS -> card && t.walletType != null
+                HistoryFilter.QR -> sale && t.rail == PaymentRail.BANGLA_QR
+                HistoryFilter.CASH -> sale && t.rail == PaymentRail.CASH
+                HistoryFilter.REFUNDS -> t.type == TxnType.REFUND
+            }
         }
+    }
+
+    /**
+     * Cash sales are kept on the device and also mirrored to the backend (idempotency key = local id), so the
+     * same sale can arrive twice. The local copy wins: it carries the tendered / change detail.
+     */
+    fun dedupeCash(remote: List<TransactionDto>, cash: List<CashSale>): List<TransactionDto> {
+        val local = cash.mapTo(HashSet()) { it.id }
+        val synced = cash.mapNotNullTo(HashSet()) { it.syncedTxnId }
+        return remote.filterNot { it.rail == PaymentRail.CASH && (it.idempotencyKey in local || it.id in synced || it.originalTransactionId in synced) }
     }
 
     /**

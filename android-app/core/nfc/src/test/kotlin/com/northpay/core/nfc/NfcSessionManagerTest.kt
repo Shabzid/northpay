@@ -89,9 +89,9 @@ class NfcSessionManagerTest {
 
     @Test fun `retries after try-again and keeps the original deadline`() = runTest {
         val k = FakeKernel(script = ArrayDeque(listOf(
-            { delay(10_000); KernelOutcome.TryAgain(TryAgainReason.CARD_REMOVED) },
-            { delay(10_000); KernelOutcome.TryAgain(TryAgainReason.MULTIPLE_CARDS) },
-            { delay(10_000); KernelOutcome.OnlineRequest(card(), CvmRequirement.ONLINE_PIN) },
+            { delay(8_000); KernelOutcome.TryAgain(TryAgainReason.CARD_REMOVED) },
+            { delay(8_000); KernelOutcome.TryAgain(TryAgainReason.MULTIPLE_CARDS) },
+            { delay(8_000); KernelOutcome.OnlineRequest(card(), CvmRequirement.ONLINE_PIN) },
         )))
         val m = manager(k)
         val states = mutableListOf<NfcSessionState>()
@@ -101,7 +101,7 @@ class NfcSessionManagerTest {
         assertEquals(3, k.reads)
         val again = states.filterIsInstance<NfcSessionState.PresentCardAgain>()
         assertEquals(listOf(2, 3), again.map { it.attempt })
-        assertTrue(again.all { it.deadlineAtMs == 60_000L })
+        assertTrue(again.all { it.deadlineAtMs == 30_000L })
     }
 
     @Test fun `gives up after too many retries`() = runTest {
@@ -112,7 +112,7 @@ class NfcSessionManagerTest {
     }
 
     @Test fun `deadline also bounds the retries`() = runTest {
-        val k = FakeKernel(script = ArrayDeque(List(10) { { delay(25_000); KernelOutcome.TryAgain(TryAgainReason.CARD_REMOVED) } }))
+        val k = FakeKernel(script = ArrayDeque(List(10) { { delay(12_000); KernelOutcome.TryAgain(TryAgainReason.CARD_REMOVED) } }))
         assertEquals(NfcSessionResult.Failure(NfcSessionState.TimedOut), manager(k).read(request))
         assertEquals(3, k.reads)
     }

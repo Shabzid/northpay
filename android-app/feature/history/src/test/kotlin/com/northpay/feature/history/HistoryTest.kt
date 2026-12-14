@@ -16,13 +16,27 @@ class HistoryTest {
     private val entries = PreviewData.entries(today)
 
     @Test
-    fun `filters split by rail, refunds and cash`() {
+    fun `filters split by scheme, wallets, rail, refunds and cash`() {
         fun ids(f: HistoryFilter) = History.group(entries, f, "").flatMap { it.entries }.map { it.id }.toSet()
-        assertEquals(setOf("t1", "t3", "t5", "t6"), ids(HistoryFilter.TAP))
+        assertEquals(setOf("t1", "t6"), ids(HistoryFilter.VISA))
+        assertEquals(emptySet<String>(), ids(HistoryFilter.MASTERCARD)) // t3 is Google Pay: a wallet
+        assertEquals(setOf("t5"), ids(HistoryFilter.TAKAPAY))
+        assertEquals(setOf("t8"), ids(HistoryFilter.UNIONPAY))
+        assertEquals(setOf("t3"), ids(HistoryFilter.WALLETS))
         assertEquals(setOf("t2"), ids(HistoryFilter.QR))
         assertEquals(setOf("cash_1"), ids(HistoryFilter.CASH))
         assertEquals(setOf("t4"), ids(HistoryFilter.REFUNDS))
         assertEquals(entries.size, ids(HistoryFilter.ALL).size)
+    }
+
+    @Test
+    fun `synced cash sales are not listed twice`() {
+        val local = CashSale("cash_9", 10_000, 10_000, 0, 0, syncedTxnId = "txn_cash")
+        val mirrored = PreviewData.txn("txn_cash", 10_000, today, 9, 0, rail = PaymentRail.CASH, scheme = null).copy(idempotencyKey = "cash_9")
+        val other = PreviewData.txn("txn_card", 10_000, today, 9, 5)
+        assertEquals(listOf("txn_card"), History.dedupeCash(listOf(mirrored, other), listOf(local)).map { it.id })
+        // A cash sale rung up on another phone has no local copy, so it stays.
+        assertEquals(1, History.dedupeCash(listOf(mirrored), emptyList()).size)
     }
 
     @Test
@@ -52,8 +66,8 @@ class HistoryTest {
         // t1 125000 + t2 48000 + t7 (50000 - 10000) + cash 18500; declined t3 and the refund row don't count.
         assertEquals(125_000 + 48_000 + 40_000 + 18_500L, s.todaySalesPoisha)
         assertEquals(4, s.todayCount)
-        // Unsettled card sales: t1 and t7 (t5 is settled, t2 is QR / instant).
-        assertEquals(125_000 + 40_000L, s.pendingSettlementPoisha)
+        // Unsettled card sales: t1, t7 and t8 (t5 is settled, t2 is QR / instant).
+        assertEquals(125_000 + 40_000 + 54_000L, s.pendingSettlementPoisha)
     }
 
     @Test

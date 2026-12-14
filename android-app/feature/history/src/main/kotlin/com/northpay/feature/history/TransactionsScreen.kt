@@ -136,7 +136,11 @@ fun TransactionsScreen(state: TransactionsUiState, onEvent: (TransactionsEvent) 
 private fun HistoryFilter.label() = stringResource(
     when (this) {
         HistoryFilter.ALL -> R.string.txn_filter_all
-        HistoryFilter.TAP -> R.string.txn_filter_tap
+        HistoryFilter.VISA -> R.string.txn_filter_visa
+        HistoryFilter.MASTERCARD -> R.string.txn_filter_mastercard
+        HistoryFilter.TAKAPAY -> R.string.txn_filter_takapay
+        HistoryFilter.UNIONPAY -> R.string.txn_filter_unionpay
+        HistoryFilter.WALLETS -> R.string.txn_filter_wallets
         HistoryFilter.QR -> R.string.txn_filter_qr
         HistoryFilter.CASH -> R.string.txn_filter_cash
         HistoryFilter.REFUNDS -> R.string.txn_filter_refunds

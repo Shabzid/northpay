@@ -34,11 +34,14 @@ import javax.inject.Inject
 sealed interface BanglaQrUiState {
     data object Creating : BanglaQrUiState
     /** QR on screen. [expiresAtMs] drives the countdown. */
-    data class Waiting(val payload: String, val reference: String, val expiresAtMs: Long) : BanglaQrUiState
+    data class Waiting(val payload: String, val reference: String, val expiresAtMs: Long, val tsi: TsiPoll? = null) : BanglaQrUiState
     data class Approved(val payer: String?) : BanglaQrUiState
     data object Expired : BanglaQrUiState
     data class Failed(val error: UiError?) : BanglaQrUiState
 }
+
+/** Latest NPSB Transaction Status Inquiry answer, polled while the QR is on screen. */
+data class TsiPoll(val status: String, val checkedAtMs: Long, val polls: Int)
 
 data class BanglaQrScreen(val amountPoisha: Long, val merchantName: String, val mid: String, val devBar: Boolean, val ui: BanglaQrUiState)
 
@@ -83,10 +86,13 @@ class BanglaQrViewModel @Inject constructor(
             val ttl = config?.qrTtlSeconds ?: 300
             val expires = created.qrExpiresAt?.let { runCatching { Instant.parse(it).toEpochMilli() }.getOrNull() } ?: (System.currentTimeMillis() + ttl * 1_000L)
             show(BanglaQrUiState.Waiting(payload, created.qrReference.orEmpty(), expires))
+            val tsiJob = launch { pollTsi(created.id) }
             val final = try {
                 payments.awaitQrResult(created.id, timeoutMs = (expires - System.currentTimeMillis()).coerceAtLeast(5_000))
             } catch (e: IOException) {
                 return@launch show(BanglaQrUiState.Failed(e.toUi()))
+            } finally {
+                tsiJob.cancel()
             }
             finish(final)
         }
@@ -107,6 +113,17 @@ class BanglaQrViewModel @Inject constructor(
         }
     }
 
+    /** Shows the switch's own view of the payment (TSI) next to the push result, as NPSB requires a status check. */
+    private suspend fun pollTsi(id: String) {
+        var polls = 0
+        while (true) {
+            delay(TSI_INTERVAL_MS)
+            val r = runCatching { api.tsi(id) }.getOrNull() ?: continue
+            polls++
+            _state.update { s -> (s.ui as? BanglaQrUiState.Waiting)?.let { s.copy(ui = it.copy(tsi = TsiPoll(r.status, System.currentTimeMillis(), polls))) } ?: s }
+        }
+    }
+
     /** Sandbox only: what the customer's bKash app does after scanning. */
     fun simulateCustomerPayment() {
         val w = _state.value.ui as? BanglaQrUiState.Waiting ?: return
@@ -118,5 +135,9 @@ class BanglaQrViewModel @Inject constructor(
         if (_state.value.ui is BanglaQrUiState.Approved) return
         job?.cancel()
         effects.trySend(PaymentEffect.Cancelled)
+    }
+
+    private companion object {
+        const val TSI_INTERVAL_MS = 3_000L
     }
 }

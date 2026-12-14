@@ -114,7 +114,13 @@ fun BanglaQrScreen(screen: BanglaQrScreen, onClose: () -> Unit = {}, onRetry: ()
                 HorizontalHairline()
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     StatusPill(ui)
-                    if (ui is BanglaQrUiState.Waiting) Countdown(ui.expiresAtMs)
+                    if (ui is BanglaQrUiState.Waiting) {
+                        Countdown(ui.expiresAtMs)
+                        TsiPill(ui.tsi)
+                    }
+                    if (screen.amountPoisha <= QR_INCENTIVE_MAX_POISHA) {
+                        Text(stringResource(R.string.qr_incentive_hint), style = NpType.Caption, color = NpColors.Emerald, textAlign = TextAlign.Center)
+                    }
                     Text(stringResource(R.string.qr_accepted), style = NpType.Caption, color = NpColors.InkSecondary, textAlign = TextAlign.Center)
                 }
             }
@@ -146,6 +152,16 @@ private fun StatusPill(ui: BanglaQrUiState) {
             is BanglaQrUiState.Failed -> NpStatusBadge(stringResource(R.string.qr_failed), NpTone.Danger)
         }
     }
+}
+
+/** Bangla Bank P2M incentive: Bangla QR payments up to 2,000 BDT. */
+private const val QR_INCENTIVE_MAX_POISHA = 200_000L
+
+@Composable
+private fun TsiPill(tsi: TsiPoll?) {
+    val time = tsi?.let { java.time.Instant.ofEpochMilli(it.checkedAtMs).atZone(com.northpay.core.common.time.DhakaTime.ZONE).toLocalTime().withNano(0).toString() }
+    val text = if (tsi == null) stringResource(R.string.qr_tsi_starting) else stringResource(R.string.qr_tsi_status, tsi.status, localDigits(time.orEmpty()))
+    NpStatusBadge(text, if (tsi?.status == "PAID") NpTone.Success else NpTone.Neutral)
 }
 
 @Composable

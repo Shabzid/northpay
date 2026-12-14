@@ -24,6 +24,8 @@
     <string name="method_tap">Tap to Pay</string>
     <string name="method_bangla_qr">Bangla QR</string>
     <string name="method_cash">Cash</string>
+    <string name="method_payment_link">Payment link</string>
+    <string name="qr_incentive">QR incentive eligible</string>
     <string name="method_refund">Refund</string>
 
     <string name="sandbox_badge">SANDBOX</string>
@@ -43,6 +45,7 @@
     <string name="decline_05">Do not honour</string>
     <string name="decline_51">Insufficient funds</string>
     <string name="decline_54">Card expired</string>
-    <string name="decline_55">Incorrect PIN</string>
+    <string name="decline_55">Incorrect PIN or verification required</string>
+    <string name="decline_59">Declined for security (suspected fraud or repeated tap). Try another card or Bangla QR.</string>
     <string name="decline_other">Declined by the card issuer</string>
 </resources>
