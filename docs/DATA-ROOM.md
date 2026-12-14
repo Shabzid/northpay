@@ -7,7 +7,7 @@ What an investor or bank can review, and its honest status.
 |---|---|---|---|
 | 1 | Company incorporation documents | ❌ Missing | **TBD by founder** — incorporation status and documents |
 | 2 | Founder documents (CV, ID, references) | ❌ Missing | **TBD by founder** |
-| 3 | Product demo video | ❌ Missing | To record: tap, Bangla QR, portal, settlement in sandbox |
+| 3 | Product demo video | 🟡 In progress | [Sandbox demo (1 min 45 s)](presentation/NorthPay-Sandbox-Demo.mp4): simulator, merchant portal, pay link, bank console. Still missing: a recording of a tap on a real phone |
 | 4 | Live sandbox demo (code) | ✅ Ready | [README — Run the sandbox](../README.md#run-the-sandbox) |
 | 5 | Architecture documentation | ✅ Ready | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | 6 | MPoC integration guide | ✅ Ready | [MPOC_INTEGRATION_GUIDE.md](MPOC_INTEGRATION_GUIDE.md) |

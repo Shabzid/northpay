@@ -616,7 +616,7 @@ def build_deck(path: Path) -> None:
             ["Security overview", "✅ Ready"], ["Spec audit / 250 tests", "✅ Ready"], ["Pitch deck & one-pager", "✅ Ready"],
             ["Bank partnership proposal", "✅ Ready"], ["Financial model", "🟡 In progress"]]
     right = [["Item", "Status"], ["Market sources (links)", "🟡 In progress"], ["Incorporation documents", "❌ TBD by founder"],
-             ["Product demo video", "❌ Missing"], ["Merchant LOIs", "❌ Missing"], ["Bank correspondence", "❌ Missing"],
+             ["Demo video (on-phone tap)", "🟡 Portal demo ready"], ["Merchant LOIs", "❌ Missing"], ["Bank correspondence", "❌ Missing"],
              ["IP / trademark", "❌ Missing"], ["Cap table & round terms", "❌ TBD by founder"]]
     table(s, left, M, Inches(1.95), Inches(5.9), [3.9, 2.0], size=14, row_h=0.55)
     table(s, right, Inches(6.83), Inches(1.95), Inches(5.9), [3.6, 2.3], size=14, row_h=0.55)

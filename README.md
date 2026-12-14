@@ -182,6 +182,7 @@ Merchant numbers there are **targets, not actuals**.
 - **Materials:** [deck (PPTX)](docs/presentation/NorthPay-Fundraising-Presentation.pptx) ·
   [deck (PDF)](docs/presentation/NorthPay-Fundraising-Presentation.pdf) ·
   [one-pager](docs/presentation/NorthPay-Investor-One-Pager.pdf) ·
+  [sandbox demo video](docs/presentation/NorthPay-Sandbox-Demo.mp4) ·
   [FAQ](docs/FAQ.md) · [data room index](docs/DATA-ROOM.md).
 
 ## Branding
