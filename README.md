@@ -196,8 +196,7 @@ and logo in [`branding/`](branding/README.md).
 **Abu Samet Ibna Haque**, Founder — BBA in International Business (Independent University,
 Bangladesh); real-estate and digital-services operator in Dhaka; builder of True North Digital.
 
-> **Abu Samet Ibna Haque**, Founder · abusamet10@gmail.com · +880 1761-617876 (phone / WhatsApp)
-> · Dhaka, Bangladesh · LinkedIn: https://www.linkedin.com/company/northpay-bd/
+**Contact** — **Abu Samet Ibna Haque**, Founder · abusamet10@gmail.com · +880 1761-617876 (phone / WhatsApp) · Dhaka, Bangladesh · LinkedIn: https://www.linkedin.com/company/northpay-bd/
 
 ---
 
