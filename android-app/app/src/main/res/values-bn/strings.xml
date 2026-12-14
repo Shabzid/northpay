@@ -4,6 +4,4 @@
     <string name="session_ended_title">টার্মিনাল সাইন আউট হয়েছে</string>
     <string name="session_ended_body">এই টার্মিনাল এখন আর পেমেন্ট নিতে পারবে না (%1$s)। আপনার অ্যাকোয়ারারের সঙ্গে যোগাযোগ করে আবার সক্রিয় করুন।</string>
     <string name="attestation_required">ডিভাইস যাচাই দরকার। ফোনটি আবার যাচাই করা হচ্ছে…</string>
-    <string name="staff_lock_title">স্টাফ পাসকোড দিন</string>
-    <string name="staff_lock_wrong">ভুল পাসকোড</string>
 </resources>

@@ -16,7 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Send
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -145,7 +145,7 @@ fun TransactionDetailScreen(
                 val m = Modifier.widthIn(max = 480.dp)
                 if (state.canRefund) NpButton(stringResource(R.string.txn_issue_refund), { onClearNotice(); dialog = Dialog.REFUND }, m, style = NpButtonStyle.Secondary, loading = state.busy == DetailAction.REFUND)
                 if (state.canVoid) NpButton(stringResource(R.string.txn_void), { onClearNotice(); dialog = Dialog.VOID }, m, style = NpButtonStyle.Outline, loading = state.busy == DetailAction.VOID)
-                if (state.canResend) NpButton(stringResource(R.string.txn_resend), { onClearNotice(); dialog = Dialog.RESEND }, m, style = NpButtonStyle.Outline, icon = Icons.Outlined.Send, loading = state.busy == DetailAction.RESEND)
+                if (state.canResend) NpButton(stringResource(R.string.txn_resend), { onClearNotice(); dialog = Dialog.RESEND }, m, style = NpButtonStyle.Outline, icon = Icons.AutoMirrored.Outlined.Send, loading = state.busy == DetailAction.RESEND)
             }
         }
     }

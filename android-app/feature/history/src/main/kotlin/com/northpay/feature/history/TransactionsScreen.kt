@@ -17,7 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarToday
-import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -225,7 +225,7 @@ private fun CashRow(sale: CashSale, time: String, onClick: () -> Unit, modifier:
 @Composable
 private fun EmptyState() {
     Column(Modifier.fillMaxWidth().padding(48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        NpIconTile(Icons.Outlined.ReceiptLong, size = 56.dp, tint = NpColors.InkSecondary)
+        NpIconTile(Icons.AutoMirrored.Outlined.ReceiptLong, size = 56.dp, tint = NpColors.InkSecondary)
         Spacer(Modifier.height(NpSpacing.md))
         Text(stringResource(R.string.txn_empty), style = NpType.Body, color = NpColors.InkSecondary, textAlign = TextAlign.Center)
     }

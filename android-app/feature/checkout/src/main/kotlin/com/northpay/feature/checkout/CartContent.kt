@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Discount
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.outlined.ReceiptLong
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.SwipeToDismissBox
@@ -82,7 +82,7 @@ fun CartContent(state: CheckoutUiState, onEvent: (CheckoutEvent) -> Unit, modifi
             if (cart.isEmpty) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(Icons.Outlined.ReceiptLong, null, Modifier.size(40.dp), tint = NpColors.InkDisabled)
+                        Icon(Icons.AutoMirrored.Outlined.ReceiptLong, null, Modifier.size(40.dp), tint = NpColors.InkDisabled)
                         Spacer(Modifier.height(8.dp))
                         Text(stringResource(R.string.cart_empty), style = NpType.Body, color = NpColors.InkSecondary, textAlign = TextAlign.Center)
                     }
@@ -105,7 +105,7 @@ fun CartContent(state: CheckoutUiState, onEvent: (CheckoutEvent) -> Unit, modifi
                     )
                     NpListRow(
                         title = stringResource(R.string.cart_vat),
-                        leading = { NpIconTile(Icons.Outlined.ReceiptLong) },
+                        leading = { NpIconTile(Icons.AutoMirrored.Outlined.ReceiptLong) },
                         trailing = { NpSwitch(cart.vatEnabled, { onEvent(CheckoutEvent.SetVat(it)) }) },
                     )
                     NpListRow(
