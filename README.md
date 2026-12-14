@@ -1,162 +1,172 @@
-# NorthPay
+<p align="center">
+  <img src="branding/hero-banner.svg" alt="NorthPay — Turn Your Phone Into a Payment Terminal" width="100%">
+</p>
 
-NorthPay is a SoftPOS (Tap-to-Phone) and Bangla QR payment platform for Bangladeshi merchants. A merchant's Android phone becomes the terminal, and NorthPay settles the money to the merchant's bank account. It accepts:
+<p align="center">
+  <img src="branding/app-icon.svg" alt="NorthPay app icon" width="96">
+</p>
 
-- **Cards:** Visa, Mastercard, UnionPay and TakaPay (NPSB).
-- **Wallets:** Apple Pay, Google Pay and Samsung Pay.
-- **Bangla QR:** paid from bKash, Nagad or any bank app.
+<h1 align="center">NorthPay</h1>
 
-| Path | What | Stack |
-|---|---|---|
-| `android-app` | Merchant SoftPOS app: keypad, catalogue, tap to pay, PIN-on-Glass, Bangla QR, receipts, EN / বাংলা | Kotlin, Jetpack Compose, Hilt |
-| `backend` | Payment API: device auth, risk, switch routing, sandbox issuer, clearing, settlement, double-entry ledger | Fastify, Prisma, PostgreSQL 16, Redis 7 |
-| `merchant-portal` | Merchant dashboard and acquirer / admin console, hosted payment-link page | Next.js, Tailwind, Recharts |
-| `packages/shared-types` | Enums, money and fee maths, PCI guards, state machine, API schemas | TypeScript, Zod |
-| `docs` | [Architecture](docs/ARCHITECTURE.md) · [PCI MPoC integration guide](docs/MPOC_INTEGRATION_GUIDE.md) · [Bangladesh compliance checklist](docs/BD_COMPLIANCE_CHECKLIST.md) · [Spec audit](docs/SPEC_AUDIT.md) | |
+<p align="center"><strong>Tap. Pay. Done.</strong></p>
 
-Everything runs locally in **sandbox mode**: a simulated issuer and switch, a sandbox Play Integrity verifier and a mock EMV kernel. No real card or money is involved.
+<p align="center">
+  SoftPOS (Tap-to-Phone) + Bangla QR merchant acceptance platform for Bangladesh.<br>
+  Turn any NFC Android phone into a payment terminal — no extra hardware.
+</p>
 
-## 1. Prerequisites
+<p align="center">
+  <em>Status: complete sandbox platform (Phases 1–5). Live payments launch with a licensed
+  acquirer / sponsor-bank partner under Bangladesh Bank regulation.</em>
+</p>
 
-- Node.js 22+ and pnpm 10 (`corepack enable`)
-- Docker, for PostgreSQL and Redis. Without Docker, run local PostgreSQL 16 and Redis 7 with the same credentials as `docker-compose.yml`.
-- For the Android app only: JDK 17 and the Android SDK (compile SDK 36), plus an emulator or an NFC phone.
+---
 
-## 2. Run everything locally
+## The problem
 
-From the repository root:
+- Bangladesh is still a cash-heavy economy, and most small merchants cannot justify the
+  cost, rental, and maintenance of a traditional POS terminal.
+- Card acceptance stays concentrated in large urban outlets, while neighbourhood shops,
+  cafés, pharmacies, and home-based sellers lose card and wallet sales every day.
+- Bangladesh Bank is actively promoting interoperable **Bangla QR** acceptance — merchants
+  need one simple way to accept cards, wallets, and QR together.
+
+## The solution
+
+NorthPay lets a merchant accept payments on the phone they already own:
+
+- **Tap to Pay** — contactless Visa, Mastercard, UnionPay, TakaPay and
+  Apple / Google / Samsung Pay via NFC SoftPOS.
+- **Bangla QR** — EMVCo merchant-presented QR with immediate settlement.
+- **Payment links** — share a link, get paid anywhere.
+- **Merchant portal + acquirer console** — transactions, settlements, disputes,
+  terminal fleet, eKYC, pricing, and clearing in one place.
+
+> Café, pharmacy, grocery, fashion, f-commerce — if it has an NFC phone,
+> it can accept cards and Bangla QR with NorthPay.
+
+## What's built (Phases 1–5, verified in code)
+
+| Phase | Delivered |
+|---|---|
+| **1 — Foundation** | Monorepo, shared types, money in integer poisha, MDR/VAT fee engine, PCI guards (raw card data cannot be stored), transaction state machine, 14-model Prisma data model with double-entry ledger |
+| **2 — Backend** | Fastify API (`admin`, `merchant`, `terminal`, `public` routes), device-signed terminal requests, Play Integrity attestation + kill switch, AID/BIN switch routing (VisaNet, Banknet, UnionPay, NPSB), ARQC replay protection, velocity rules, Bangla QR (EMVCo MPM, CRC16, TSI), clearing with interchange/scheme/MDR/15% VAT split, T+1 settlement, cash sales, payment links, catalogue, disputes |
+| **3 — Android SoftPOS** | Square-style Kotlin/Compose app: checkout, tender, tap-to-pay with timeout/cooldown, randomised PIN-on-Glass routed to the certified kernel, Bangla QR with TSI polling, receipts, history, items, EN/বাংলা, Keystore request signing, `FLAG_SECURE`, TLS pinning, offline sync |
+| **4 — Portal** | Next.js merchant portal (overview, transactions, refund/void, settlement statements CSV/PDF, items, terminal pairing) + acquirer/admin console (eKYC, pricing, terminal fleet, velocity alerts, clearing, disputes with SLA) + public `/pay/[reference]` page |
+| **5 — Docs & demo** | Architecture, MPoC integration guide, Bangladesh compliance checklist, spec audit, end-to-end sandbox demo |
+
+Plus: two-step sign-in (MFA) for admin and merchant logins (`claude/mfa-logins` branch).
+
+**Testing:** shared-types 78 + backend 150 tests pass (integration tests on Postgres/Redis);
+portal lint, typecheck, and build pass with zero errors.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Merchant phone
+        APP[NorthPay Android<br/>SoftPOS + Bangla QR]
+    end
+    subgraph NorthPay platform
+        API[Fastify API<br/>device-signed requests]
+        ENG[Transaction engine<br/>routing · velocity · fees]
+        LED[Double-entry ledger<br/>clearing · T+1 settlement]
+        PORTAL[Merchant portal +<br/>acquirer console]
+    end
+    subgraph Partner bank / acquirer
+        SW[Switch / scheme rails<br/>VisaNet · Banknet · NPSB]
+        SET[Settlement account<br/>bank + MFS payout]
+    end
+    APP -->|tap / QR / link| API
+    API --> ENG --> LED
+    ENG --> SW
+    LED --> SET
+    PORTAL --> API
+```
+
+## Tech stack
+
+- **Backend:** TypeScript, Fastify, Prisma 6 + PostgreSQL 16, Redis 7, Zod, Vitest
+- **Android:** Kotlin, Jetpack Compose, NFC, Android Keystore
+- **Portal:** Next.js, React, TypeScript
+- **Monorepo:** pnpm workspaces, Docker Compose for local development
+
+## Security & compliance
+
+- All card handling sits behind a `SoftPosKernelAdapter` boundary — only masked PAN,
+  token, ARQC, and encrypted blobs ever leave it. Schemas reject card-like fields;
+  the data model cannot hold PAN, Track 2, CVV, or PIN (enforced by tests).
+- Online PIN entry is routed to the certified MPoC kernel; a release kernel that
+  leaves PIN entry to the app is refused by policy.
+- AES-256-GCM field encryption for sensitive data (e.g. NID, account numbers),
+  HMAC PAN tokenisation, device binding + attestation + remote kill switch.
+- **Regulatory path:** NorthPay is built to launch under a licensed acquirer /
+  sponsor-bank partnership and Bangladesh Bank approval, following the PCI MPoC
+  certification path. See [`docs/BD_COMPLIANCE_CHECKLIST.md`](docs/BD_COMPLIANCE_CHECKLIST.md),
+  [`docs/MPOC_INTEGRATION_GUIDE.md`](docs/MPOC_INTEGRATION_GUIDE.md), and
+  [`docs/SECURITY.md`](docs/SECURITY.md).
+
+## Business model (model, not claimed revenue)
+
+- Merchant discount rate (MDR) shared between acquirer bank, schemes/switch, and NorthPay.
+- Bangla QR incentive economics for small-ticket payments, per Bangladesh Bank framework.
+- Optional value-added services: payment links, catalogue/inventory, statements,
+  multi-terminal management for chains.
+- No terminal hardware cost to the merchant — onboarding is app-based.
+
+## Market opportunity
+
+Bangladesh has tens of millions of mobile-wallet users and a large base of small
+merchants who still accept cash only, while card terminals remain a small fraction of
+merchant outlets. NorthPay targets the long tail: cafés, pharmacies, grocery and
+fashion retail, home-based and Facebook-commerce sellers, and service providers —
+starting in Dhaka and expanding with partner-bank merchant networks.
+*(Market figures to be sourced and updated in the investor deck; no traction or
+revenue is claimed at this stage.)*
+
+## Roadmap
+
+See [`docs/ROADMAP.md`](docs/ROADMAP.md). In short: sandbox complete → sponsor-bank /
+acquirer partnership → MPoC-certified kernel integration → 100-merchant pilot →
+public launch → scale with bank merchant networks.
+
+## For banks & investors
+
+We are looking for:
+
+1. **A sponsor bank / acquirer partner** to launch NorthPay under its licence —
+   see [`docs/BANK-PARTNERSHIP.md`](docs/BANK-PARTNERSHIP.md) for what we need,
+   what the bank gets, and a 100-merchant pilot plan.
+2. **Seed fundraising** to complete certification, compliance, and pilot operations —
+   see [`docs/PITCH.md`](docs/PITCH.md).
+
+## Team
+
+- **Abu Samet Ibna Haque** — Founder. BBA in International Business (Independent
+  University, Bangladesh); real-estate and digital-services operator in Dhaka;
+  builder of True North Digital.
+
+Contact: *(add official email / phone before sharing externally)*
+
+## Demo disclaimer
+
+This repository is a **sandbox/demo platform**. It processes no real money.
+Card acceptance in production requires a PCI MPoC-certified kernel, a licensed
+acquirer/sponsor bank, and Bangladesh Bank approval. Demo data, sandbox issuers,
+and test cards are used throughout.
+
+## Quick start (sandbox)
 
 ```bash
 pnpm install
-
-# Backend config (sandbox values). Then put a real key in FIELD_ENCRYPTION_KEY:
-cp .env.example backend/.env
-node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"   # paste into FIELD_ENCRYPTION_KEY
-
-pnpm infra:up       # PostgreSQL 16 + Redis 7 (creates the northpay and northpay_test databases)
-pnpm db:migrate     # apply migrations to the dev database
-DATABASE_URL="postgresql://northpay:northpay@localhost:5432/northpay_test?schema=public" \
-  pnpm --filter @northpay/backend db:deploy      # apply migrations to the test database
-pnpm db:seed        # sandbox merchants, terminals, 14 days of activity on every rail
+docker compose up -d        # Postgres + Redis
+pnpm --filter backend prisma migrate dev
+pnpm dev                    # API + portal
 ```
 
-Then start the services, each in its own terminal:
+Android app: open `android-app/` in Android Studio and run the sandbox build.
 
-```bash
-pnpm --filter @northpay/backend dev           # API          http://localhost:4000
-pnpm --filter @northpay/merchant-portal dev   # Portal       http://localhost:3000
-```
+---
 
-Check the API is up:
-
-```bash
-curl http://localhost:4000/health   # {"status":"ok","db":true,"redis":true,"sandbox":true,"acquirer":"sandbox"}
-```
-
-### Sandbox accounts
-
-| Who | Where | Login |
-|---|---|---|
-| Acquirer admin | Portal `/login?role=admin` | `admin@northpay.local` / `NorthPay#Sandbox1` |
-| Merchant (Dhaka Fresh Mart) | Portal `/login` | `+8801711000001` / `Merchant#Sandbox1` |
-| Phone activation | Android app | Activation code `DEMO2026`, OTP `123456` |
-
-The portal pre-fills these credentials. If the API isn't running, the portal falls back to built-in sample data and says so in the header.
-
-## 3. End-to-end demo: authorisation → clearing → settlement
-
-### 3a. Scripted, in one command
-
-With the API running:
-
-```bash
-pnpm --filter @northpay/backend simulate
-```
-
-The script drives the API exactly as the phone does: it signs every request with a fresh device key and sends the same payload a certified kernel produces. It walks the full cycle:
-
-| Step | What happens | You should see |
-|---|---|---|
-| 1–3 | Admin issues a terminal; the "phone" activates with OTP + Play Integrity + a hardware key | `terminal NP… ACTIVE` |
-| 4 | Physical Visa ৳1,500 tap, under the ৳5,000 CVM limit | `CAPTURED 00 via VISA_NET … MDR ৳19.50 + VAT ৳2.93` |
-| 5 | The same cryptogram sent again | `rejected 409 REPLAY_DETECTED` |
-| 6 | Physical Mastercard ৳7,500: no PIN, then PIN-on-Glass | `FAILED 55 … CVM_REQUIRED`, then `CAPTURED 00` |
-| 7 | Apple Pay, Google Pay, Samsung Pay above the limit with CDCVM | `CAPTURED 00 … [APPLE_PAY]` (no PIN) |
-| 8 | TakaPay and UnionPay | `via NPSB` (0.90% domestic MDR), `via UNIONPAY_NET` |
-| 9 | Bangla QR ৳1,800 paid from bKash, NPSB Transaction Status Inquiry | `TSI: PAID`, `incentive-eligible=true`, `settled immediately` |
-| 10–12 | Partial refund, Bangla receipt, end-of-day batch close | receipt text in বাংলা |
-| 13 | Clearing: interchange, scheme fee, acquirer margin and VAT per switch; QR incentive | one line per switch |
-| 14 | T+1 settlement over BEFTN, then the ledger trial balance | `net ৳… [PAID BEFTN-SBX-…]`, `balanced=true` |
-
-The velocity rule allows 5 taps per terminal per minute. If you run the script twice in a row, it waits for the next minute rather than tripping the fraud rule, and prints a line saying so.
-
-### 3b. By hand: Android app + portal
-
-1. **Phone.** Start an emulator, then from `android-app/`:
-   ```bash
-   ./gradlew :app:installDebug            # debug build talks to http://10.0.2.2:4000 (the host's API)
-   # Real phone on the same Wi-Fi:
-   ./gradlew :app:installDebug -Pnorthpay.apiBaseUrl=http://<your-computer-ip>:4000
-   ```
-   Open NorthPay and activate with code `DEMO2026` and OTP `123456`.
-2. **Card and wallet taps.**
-   - Enter an amount and tap **Charge**, then **Tap to Pay**.
-   - The **Sandbox Dev Bar** on the tap screen simulates each card and wallet: Visa, Mastercard, TakaPay (NPSB), UnionPay, Apple Pay, Google Pay and Samsung Pay (CDCVM), Require PIN, Decline (51) and Read Error. You can hide it under **More**.
-   - Above ৳5,000 a physical card shows the randomised PIN pad; a wallet goes straight to approval.
-   - On a real NFC phone you can tap a physical card. The sandbox kernel only reads its AID to pick the scheme and never reads the card number.
-3. **Bangla QR.**
-   - Choose **Bangla QR** at checkout. The app polls NPSB TSI every 3 s.
-   - To pay, press **Simulate customer payment (bKash)** on the QR screen (debug builds), or run:
-     ```bash
-     curl -X POST http://localhost:4000/v1/sandbox/qr/<reference>/pay \
-       -H 'content-type: application/json' -d '{"payerInstitution":"bKash"}'
-     ```
-4. **Merchant view.** Sign in to `http://localhost:3000` as the merchant.
-   - The sales appear under **Transactions**.
-   - Open one for RRN, AID, switch, wallet, CVM and the Gross / MDR / VAT / Net split, plus Refund, Void and Resend.
-5. **Clearing and settlement.** Switch to **Admin / Acquirer**.
-   - **Clearing** shows the pipeline, the fee split per switch and the Bangla QR incentive tracker.
-   - Press **Run Clearing Batch** for today's date.
-   - Back in the merchant view, **Settlements** shows the BEFTN payout, with CSV and printable statements.
-6. **Risk controls.** In **Admin → Terminal fleet**:
-   - Press **Kill** on the phone and type the terminal ID to confirm.
-   - The phone's next payment is refused.
-   - Velocity alerts list terminals that hit decline 59.
-
-### Sandbox issuer triggers
-
-The sandbox acquirer decides by the last two poisha digits of the amount:
-
-| Amount ends in | Result |
-|---|---|
-| `.05` / `.51` / `.54` / `.55` | Declined `05` do not honour / `51` insufficient funds / `54` expired card / `55` incorrect PIN |
-| `.91` | Switch timeout → automatic reversal, sale FAILED |
-| `.96` | Switch unavailable → FAILED |
-| anything else | Approved `00` |
-
-The spec's exact test amounts come first: ৳9,999.00 is declined `51` and ৳8,888.00 is declined `59`. More than 5 taps per minute on one terminal, or the same card for the same amount twice within 60 s, is declined `59`.
-
-## 4. Tests and checks
-
-```bash
-pnpm typecheck && pnpm test                    # shared-types (78) + backend (150, against Postgres and Redis)
-cd merchant-portal && pnpm lint && pnpm typecheck && pnpm build
-cd android-app && ./gradlew :app:assembleDebug testDebugUnitTest
-```
-
-The Android build needs `ANDROID_HOME` pointing at your SDK.
-
-## 5. Security model in one paragraph
-
-All card handling sits behind one interface on the phone, `SoftPosKernelAdapter`. In production that is a PCI MPoC-certified SDK. Everything outside it sees only:
-
-- a masked PAN (first 6 / last 4) and a token;
-- the AID, TVR and CVM;
-- a one-time cryptogram;
-- an encrypted blob that NorthPay forwards unopened.
-
-No full card number, Track 2, CVV or PIN is stored or logged anywhere: the phone, backend, portal, logs and database. Schemas, log redaction and database tests enforce this.
-
-Each phone signs every request with a hardware-backed key and must pass Play Integrity. A phone can be killed remotely.
-
-See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for the diagrams, [MPOC_INTEGRATION_GUIDE.md](docs/MPOC_INTEGRATION_GUIDE.md) to go live with real cards, and [BD_COMPLIANCE_CHECKLIST.md](docs/BD_COMPLIANCE_CHECKLIST.md) for what is built and what is still open before launch.
+<p align="center"><img src="branding/logo.svg" alt="NorthPay" width="220"></p>
+<p align="center"><em>NorthPay — Tap. Pay. Done.</em></p>
