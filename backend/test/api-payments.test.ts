@@ -53,7 +53,11 @@ describe('contactless card sale', () => {
 
     expect(await payable()).toBe(98_505);
     expect(await accountBalance(h.db, 'SCHEME_RECEIVABLE')).toBe(100_000);
-    expect(await accountBalance(h.db, 'MDR_FEE_INCOME')).toBe(1_300);
+    // MDR 13.00 = interchange 8.00 (0.80%) + scheme fee 1.50 (0.15%) + acquirer margin 3.50.
+    expect(await accountBalance(h.db, 'INTERCHANGE_PAYABLE')).toBe(800);
+    expect(await accountBalance(h.db, 'SCHEME_FEE_PAYABLE')).toBe(150);
+    expect(await accountBalance(h.db, 'MDR_FEE_INCOME')).toBe(350);
+    expect(t).toMatchObject({ interchangePoisha: 800, schemeFeePoisha: 150, switchRail: 'VISA_NET', paymentMethod: 'NFC_CARD' });
     expect(await accountBalance(h.db, 'VAT_PAYABLE')).toBe(195);
 
     const events = await h.db.transactionEvent.findMany({ where: { transactionId: t.id }, orderBy: { createdAt: 'asc' } });
@@ -87,10 +91,12 @@ describe('contactless card sale', () => {
   });
 
   it('requires CVM above the contactless limit (PIN-on-glass hook)', async () => {
+    // Spec: NO_CVM above the limit is declined 55 locally (recorded, never sent to the issuer).
+    const sent = h.acquirer.sent.length;
     const noCvm = await cardSale(600_000);
-    expect(noCvm.statusCode).toBe(422);
-    expect(noCvm.json().error.code).toBe('CVM_REQUIRED');
-    expect(await h.db.transaction.count()).toBe(0);
+    expect(noCvm.statusCode).toBe(201);
+    expect(noCvm.json().transaction).toMatchObject({ state: 'FAILED', responseCode: '55', failureReason: 'CVM_REQUIRED' });
+    expect(h.acquirer.sent).toHaveLength(sent);
     const withPin = await cardSale(600_000, { card: card({ cvm: 'ONLINE_PIN' }) });
     expect(withPin.json().transaction.state).toBe('CAPTURED');
   });
@@ -302,6 +308,7 @@ describe('operations', () => {
     const t = await h.db.transaction.create({
       data: {
         rail: 'CONTACTLESS',
+        paymentMethod: 'NFC_CARD',
         merchantId,
         terminalId: client.terminalId,
         idempotencyKey: idem(),

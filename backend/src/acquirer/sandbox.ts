@@ -7,6 +7,7 @@
  *   xx.91 -> switch timeout (AcquirerTimeoutError; caller must reverse)
  *   xx.96 -> switch unavailable (AcquirerUnavailableError; nothing reached the issuer)
  *   anything else -> 00 Approved
+ * Exact spec triggers (checked first): ৳9,999.00 (999900) -> 51, ৳8,888.00 (888800) -> 59.
  *
  * Sandbox kernels may also carry a response code in their `sandbox.` EMV envelope (`sbxRc`), so a
  * device's developer bar can force an issuer decline without changing the sale amount. Only the
@@ -41,7 +42,10 @@ interface QrRecord {
   paidAmount?: Poisha;
 }
 
-const FORCEABLE_CODES = new Set(['05', '51', '54', '55']);
+const FORCEABLE_CODES = new Set(['05', '51', '54', '55', '59']);
+
+/** Whole-amount issuer triggers from the sandbox test plan. */
+export const SANDBOX_AMOUNT_TRIGGERS: Readonly<Record<number, string>> = { 999_900: '51', 888_800: '59' };
 
 /** Reads `sbxRc` from a sandbox kernel envelope; ignores anything else. */
 export function sandboxResponseCode(blob: string): string | undefined {
@@ -91,6 +95,8 @@ export class SandboxAcquirerAdapter implements AcquirerSwitchAdapter {
   }
 
   private outcomeFor(amount: number): AuthResponse | 'TIMEOUT' | 'UNAVAILABLE' {
+    const exact = SANDBOX_AMOUNT_TRIGGERS[amount];
+    if (exact) return { approved: false, responseCode: exact, message: RESPONSE_MESSAGES[exact]!, rrn: this.nextRrn() };
     const paisa = amount % 100;
     if (paisa === 91) return 'TIMEOUT';
     if (paisa === 96) return 'UNAVAILABLE';

@@ -7,6 +7,8 @@ export interface KvStore {
   /** Atomically read and delete (single-use tokens). */
   getDel(key: string): Promise<string | null>;
   del(key: string): Promise<void>;
+  /** INCR with a TTL set on first increment (fixed-window counter). Returns the new count. */
+  incrWindow(key: string, ttlSeconds: number): Promise<number>;
   ping(): Promise<boolean>;
   close(): Promise<void>;
 }
@@ -24,6 +26,11 @@ export class RedisKvStore implements KvStore {
   }
   async del(key: string) {
     await this.redis.del(this.prefix + key);
+  }
+  async incrWindow(key: string, ttl: number) {
+    const k = this.prefix + key;
+    const res = await this.redis.multi().incr(k).expire(k, ttl, 'NX').exec();
+    return Number(res?.[0]?.[1] ?? 0);
   }
   async ping() {
     try {
@@ -59,6 +66,12 @@ export class MemoryKvStore implements KvStore {
   }
   async del(key: string) {
     this.m.delete(key);
+  }
+  async incrWindow(key: string, ttl: number) {
+    const e = this.live(key);
+    const n = Number(e?.v ?? 0) + 1;
+    this.m.set(key, { v: String(n), exp: e?.exp ?? Date.now() + ttl * 1000 });
+    return n;
   }
   async ping() {
     return true;

@@ -57,6 +57,24 @@ export async function publicRoutes(app: FastifyInstance, s: Services) {
     return receipt;
   });
 
+  /** Hosted payment-link page data (rendered by the portal at /pay/<reference>). No card data, no PII. */
+  app.get('/v1/public/pay/:reference', async (req) => {
+    const { reference } = parse(z.object({ reference: z.string().regex(/^[A-Za-z0-9]{6,25}$/) }), req.params);
+    const t = await s.deps.db.transaction.findUnique({ where: { qrReference: reference }, include: { merchant: { select: { tradeName: true, city: true } } } });
+    if (!t || t.paymentMethod !== 'PAYMENT_LINK') throw notFound('Payment link');
+    const current = t.state === 'INITIATED' ? await s.transactions.refreshQrStatus(t.id) : t;
+    return {
+      reference,
+      merchantName: t.merchant.tradeName,
+      merchantCity: t.merchant.city,
+      amountPoisha: t.amountPoisha,
+      note: t.paymentLinkNote,
+      status: current.state === 'INITIATED' ? 'PENDING' : current.state === 'CAPTURED' || current.state === 'REFUNDED' ? 'PAID' : 'EXPIRED',
+      qrPayload: current.state === 'INITIATED' ? t.qrPayload : null,
+      expiresAt: t.qrExpiresAt,
+    };
+  });
+
   if (s.deps.config.SANDBOX_MODE && s.deps.acquirer instanceof SandboxAcquirerAdapter) {
     const acquirer = s.deps.acquirer;
     /** Simulates the customer paying a Bangla QR from their bank / MFS app. Sandbox only. */
@@ -66,12 +84,22 @@ export async function publicRoutes(app: FastifyInstance, s: Services) {
         z.object({ payerInstitution: z.string().max(60).optional(), amountPoisha: z.number().int().positive().optional(), fail: z.boolean().optional() }),
         req.body ?? {},
       );
+      let q;
       try {
-        const q = acquirer.simulateQrPayment(reference, { payerInstitution: b.payerInstitution, amount: b.amountPoisha as never, fail: b.fail });
-        return { reference, status: q.status, rrn: q.rrn ?? null };
+        q = acquirer.simulateQrPayment(reference, { payerInstitution: b.payerInstitution, amount: b.amountPoisha as never, fail: b.fail });
       } catch {
         throw notFound('QR reference');
       }
+      // Like NPSB's credit notification: run TSI now so the sale is captured, journalled and paid out
+      // immediately instead of waiting for the terminal's next poll.
+      const t = await s.deps.db.transaction.findUnique({ where: { qrReference: reference }, select: { id: true } });
+      const txn = t ? await s.transactions.refreshQrStatus(t.id) : null;
+      return {
+        reference,
+        status: q.status,
+        rrn: q.rrn ?? null,
+        transaction: txn && { id: txn.id, state: txn.state, settlementId: txn.settlementId, qrIncentiveEligible: txn.qrIncentiveEligible },
+      };
     });
   }
 }

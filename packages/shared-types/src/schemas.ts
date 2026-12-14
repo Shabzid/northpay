@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CardScheme, CvmMethod, MfsProvider, WalletType } from './enums.js';
+import { CardScheme, CvmMethod, MfsProvider, PaymentMethod, SwitchRail, WalletType } from './enums.js';
 import { isMaskedPan, isForbiddenCardField } from './pci.js';
 
 /** Maximum single transaction: ৳10,00,000.00 (sandbox policy; acquirer-configurable in prod). */
@@ -114,6 +114,12 @@ export const KernelCardResult = z.strictObject({
   cvm: z.enum(CvmMethod),
   /** Opaque, kernel-encrypted online authorisation blob (EMV tag 55 / ARQC), forwarded to the acquirer as-is. */
   encryptedEmvBlob: z.string().min(1),
+  /**
+   * Application cryptogram (EMV 9F26) and terminal unpredictable number (9F37), hex. Not card data:
+   * the backend hashes them into a single-use nonce so a captured cryptogram cannot be replayed.
+   */
+  arqc: z.string().regex(/^[0-9A-F]{16}$/).optional(),
+  unpredictableNumber: z.string().regex(/^[0-9A-F]{8}$/).optional(),
 });
 export type KernelCardResult = z.infer<typeof KernelCardResult>;
 
@@ -134,6 +140,35 @@ export const CreateSaleRequest = noRawCardData(
 );
 export type CreateSaleRequest = z.infer<typeof CreateSaleRequest>;
 
+/** Cash recorded on the terminal so the day's books and the portal include it. */
+export const CreateCashSaleRequest = z.strictObject({
+  amountPoisha: PoishaAmount,
+  idempotencyKey: IdempotencyKey,
+  tenderedPoisha: PoishaAmount.optional(),
+});
+export type CreateCashSaleRequest = z.infer<typeof CreateCashSaleRequest>;
+
+/** A shareable link to a hosted Bangla QR page; settles exactly like a QR sale. */
+export const CreatePaymentLinkRequest = z.strictObject({
+  amountPoisha: PoishaAmount,
+  idempotencyKey: IdempotencyKey,
+  note: z.string().max(120).optional(),
+});
+export type CreatePaymentLinkRequest = z.infer<typeof CreatePaymentLinkRequest>;
+
+export const CatalogItemInput = z.object({
+  nameEn: z.string().trim().min(1).max(80),
+  nameBn: z.string().trim().max(80).optional().nullable(),
+  pricePaisa: z.number().int().min(0).max(MAX_TXN_POISHA),
+  category: z.string().trim().max(40).optional().nullable(),
+  vatBps: z.number().int().min(0).max(10_000).default(0),
+  tileColorHex: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional().nullable(),
+  imageUrl: z.url().max(500).optional().nullable(),
+  isFavorite: z.boolean().default(false),
+  active: z.boolean().default(true),
+});
+export type CatalogItemInput = z.infer<typeof CatalogItemInput>;
+
 export const RefundRequest = z.object({
   originalTransactionId: z.uuid(),
   amountPoisha: PoishaAmount,
@@ -151,7 +186,10 @@ export type VoidRequest = z.infer<typeof VoidRequest>;
 
 export const MdrConfigUpdate = z.object({
   cardMdrBps: z.number().int().min(0).max(1000),
+  takapayMdrBps: z.number().int().min(0).max(1000).optional(),
   qrMdrBps: z.number().int().min(0).max(1000),
+  /** Contactless CVM limit; above it PIN-on-glass or CDCVM is required. */
+  cvmLimitPoisha: z.number().int().min(0).max(100_000_000).optional(),
   schemeOverrides: z.partialRecord(z.enum(CardScheme), z.number().int().min(0).max(1000)).optional(),
 });
 export type MdrConfigUpdate = z.infer<typeof MdrConfigUpdate>;
@@ -194,7 +232,13 @@ export const TxnListQuery = z.object({
   from: z.iso.datetime().optional(),
   to: z.iso.datetime().optional(),
   state: z.enum(['INITIATED', 'AUTHORIZED', 'CAPTURED', 'VOIDED', 'REFUNDED', 'FAILED']).optional(),
-  rail: z.enum(['CONTACTLESS', 'BANGLA_QR']).optional(),
+  rail: z.enum(['CONTACTLESS', 'BANGLA_QR', 'CASH']).optional(),
+  paymentMethod: z.enum(PaymentMethod).optional(),
+  switchRail: z.enum(SwitchRail).optional(),
+  scheme: z.enum(CardScheme).optional(),
+  walletType: z.enum(WalletType).optional(),
+  /** Free text: last 4, RRN, auth code or STAN. */
+  q: z.string().trim().min(1).max(40).optional(),
   type: z.enum(['SALE', 'REFUND']).optional(),
   merchantId: z.uuid().optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
@@ -209,6 +253,7 @@ export type SettlementRunRequest = z.infer<typeof SettlementRunRequest>;
 
 export const CreateDisputeRequest = z.object({
   transactionId: z.uuid(),
+  rail: z.enum(['CARD_CHARGEBACK', 'BANGLA_QR_NPSB']).optional(),
   reasonCode: z.string().min(1).max(10),
   reason: z.string().min(3).max(200),
   amountPoisha: PoishaAmount,

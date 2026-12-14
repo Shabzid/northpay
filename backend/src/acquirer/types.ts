@@ -102,6 +102,7 @@ export const RESPONSE_MESSAGES: Record<string, string> = {
   '54': 'Expired card',
   '55': 'Incorrect PIN',
   '57': 'Transaction not permitted to cardholder',
+  '59': 'Suspected fraud',
   '61': 'Exceeds withdrawal amount limit',
   '65': 'Exceeds frequency limit / CVM required',
   '91': 'Issuer or switch inoperative',

@@ -1,6 +1,15 @@
-import type { FastifyInstance, FastifyRequest } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { DisputeResponseRequest, RefundRequest, SendReceiptRequest, StatsQuery, TxnListQuery, VoidRequest } from '@northpay/shared-types';
+import {
+  CatalogItemInput,
+  DisputeResponseRequest,
+  IssueTerminalRequest,
+  RefundRequest,
+  SendReceiptRequest,
+  StatsQuery,
+  TxnListQuery,
+  VoidRequest,
+} from '@northpay/shared-types';
 import { merchantGuard } from '../auth/guards.js';
 import type { Services } from '../container.js';
 import { forbidden } from '../lib/errors.js';
@@ -18,7 +27,50 @@ export async function merchantRoutes(app: FastifyInstance, s: Services) {
     if (m.status !== 'APPROVED') throw forbidden('MERCHANT_NOT_ACTIVE', `Merchant is ${m.status}`);
   };
 
+  const ownerOnly = async (req: FastifyRequest) => {
+    if (req.merchantUser!.role !== 'OWNER') throw forbidden('ROLE_FORBIDDEN', 'Owner role required');
+  };
+  const csv = (reply: FastifyReply, name: string, body: string) =>
+    reply.header('content-type', 'text/csv; charset=utf-8').header('content-disposition', `attachment; filename="${name}"`).send(body);
+
   app.get('/v1/merchant/me', { preHandler: guard }, async (req) => s.merchants.get(mid(req)));
+
+  /** eKYC: re-submit after the acquirer asked for more information. */
+  app.post('/v1/merchant/kyc/resubmit', { preHandler: [guard, ownerOnly] }, async (req) =>
+    s.merchants.changeStatus(mid(req), 'resubmit', { id: req.merchantUser!.sub, kind: 'merchant-user' }),
+  );
+
+  app.get('/v1/merchant/dashboard', { preHandler: guard }, async (req) => s.analytics.merchantDashboard(mid(req), parse(StatsQuery, req.query)));
+
+  app.get('/v1/merchant/transactions.csv', { preHandler: guard }, async (req, reply) => {
+    const q = parse(StatsQuery, req.query);
+    return csv(reply, `northpay-transactions-${q.from}-${q.to}.csv`, await s.analytics.transactionsCsv(mid(req), q));
+  });
+
+  app.get('/v1/merchant/settlements/statement.csv', { preHandler: guard }, async (req, reply) => {
+    const q = parse(StatsQuery, req.query);
+    return csv(reply, `northpay-statement-${q.from}-${q.to}.csv`, await s.analytics.settlementStatementCsv(mid(req), q));
+  });
+
+  // ── Item library ──
+  app.get('/v1/merchant/items', { preHandler: guard }, async (req) =>
+    s.catalog.list(mid(req), parse(z.object({ includeInactive: z.enum(['true', 'false']).optional() }), req.query).includeInactive === 'true'),
+  );
+  app.post('/v1/merchant/items', { preHandler: [guard, ownerOrManager] }, async (req, reply) => {
+    reply.code(201);
+    return s.catalog.create(mid(req), parse(CatalogItemInput, req.body));
+  });
+  app.put('/v1/merchant/items/:id', { preHandler: [guard, ownerOrManager] }, async (req) =>
+    s.catalog.update(mid(req), parse(IdParam, req.params).id, parse(CatalogItemInput.partial(), req.body)),
+  );
+  app.delete('/v1/merchant/items/:id', { preHandler: [guard, ownerOrManager] }, async (req) => s.catalog.remove(mid(req), parse(IdParam, req.params).id));
+
+  /** "Pair new phone": issues a terminal slot and a one-time activation code (entered in the app with an SMS OTP). */
+  app.post('/v1/merchant/terminals', { preHandler: [guard, ownerOrManager] }, async (req, reply) => {
+    const t = await s.merchants.issueTerminal(mid(req), `merchant-user:${req.merchantUser!.sub}`, parse(IssueTerminalRequest, req.body ?? {}).label);
+    reply.code(201);
+    return t;
+  });
 
   app.get('/v1/merchant/transactions', { preHandler: guard }, async (req) => {
     const r = await s.transactions.list({ merchantId: mid(req) }, parse(TxnListQuery, req.query));

@@ -82,6 +82,7 @@ export class ReportingService {
       data: {
         transactionId: t.id,
         merchantId: t.merchantId,
+        rail: req.rail ?? (t.rail === 'BANGLA_QR' ? 'BANGLA_QR_NPSB' : 'CARD_CHARGEBACK'),
         reasonCode: req.reasonCode,
         reason: req.reason,
         amountPoisha: BigInt(req.amountPoisha),

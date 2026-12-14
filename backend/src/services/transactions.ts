@@ -13,11 +13,21 @@
  *    change that causes them.
  *  - Unknown outcomes (switch timeout) are reversed and failed; stale INITIATED card transactions
  *    are reconciled by {@link TransactionService.reconcileStale}.
+ *  - Replay protection: SHA-256(ARQC || unpredictable number) is unique, so a captured cryptogram
+ *    sent again under a new idempotency key is refused (409 REPLAY_DETECTED).
+ *  - Risk before the switch: no-CVM taps above the CVM limit are declined 55; Redis velocity rules
+ *    (taps per terminal per minute, same card + amount inside the duplicate window) decline 59.
+ *    Both are recorded as FAILED transactions so they show in the merchant's history and the fleet
+ *    risk monitor, and neither reaches the issuer.
  */
-import type { Merchant, Prisma, Terminal, Transaction, TxnState } from '@prisma/client';
+import type { Merchant, PaymentMethod, Prisma, Terminal, Transaction, TxnState } from '@prisma/client';
 import {
   assertTransition,
+  type CreateCashSaleRequest,
+  type CreatePaymentLinkRequest,
   type CreateSaleRequest,
+  QR_INCENTIVE_MAX_POISHA,
+  switchRailFor,
   fromDbBigInt,
   poisha,
   type RefundRequest,
@@ -124,7 +134,12 @@ export class TransactionService {
     } catch (e) {
       if (!isUniqueViolation(e)) throw e;
       const winner = await this.findByKey(data.terminalId, data.idempotencyKey);
-      if (!winner) throw e;
+      if (!winner) {
+        if (String((e as { meta?: { target?: unknown } }).meta?.target ?? '').includes('arqcNonce')) {
+          throw conflict('REPLAY_DETECTED', 'This card cryptogram was already used; tap again');
+        }
+        throw e;
+      }
       return this.replayOrReject(winner, requestHash);
     }
   }
@@ -156,9 +171,14 @@ export class TransactionService {
         feePoisha: BigInt(fees.fee),
         vatPoisha: BigInt(fees.vat),
         netPoisha: BigInt(fees.net),
+        interchangePoisha: BigInt(fees.interchange),
+        schemeFeePoisha: BigInt(fees.schemeFee),
+        qrIncentiveEligible: t.rail === 'BANGLA_QR' && amount <= QR_INCENTIVE_MAX_POISHA,
         capturedAt: now,
       });
 
+      // Clearing: gross from the network, net to the merchant, MDR split into interchange, scheme
+      // fee and the acquirer's margin, VAT on the MDR to NBR.
       await postJournal(tx, {
         kind: 'SALE_CAPTURE',
         idempotencyKey: `capture:${t.id}`,
@@ -167,7 +187,9 @@ export class TransactionService {
         lines: [
           { account: t.rail === 'BANGLA_QR' ? 'NPSB_QR_RECEIVABLE' : 'SCHEME_RECEIVABLE', direction: 'DEBIT', amount },
           { account: payable(merchant.mid), direction: 'CREDIT', amount: fees.net },
-          { account: 'MDR_FEE_INCOME', direction: 'CREDIT', amount: fees.fee },
+          { account: 'INTERCHANGE_PAYABLE', direction: 'CREDIT', amount: fees.interchange },
+          { account: 'SCHEME_FEE_PAYABLE', direction: 'CREDIT', amount: fees.schemeFee },
+          { account: 'MDR_FEE_INCOME', direction: fees.acquirerMargin >= 0 ? 'CREDIT' : 'DEBIT', amount: Math.abs(fees.acquirerMargin) },
           { account: 'VAT_PAYABLE', direction: 'CREDIT', amount: fees.vat },
         ],
       });
@@ -186,6 +208,23 @@ export class TransactionService {
     return this.d.db.transaction.findUniqueOrThrow({ where: { id: txnId } });
   }
 
+  /** Record a sale the platform declines before the switch (CVM, velocity). */
+  private async declineLocally(txnId: string, responseCode: string, reason: string, metadata?: Prisma.InputJsonValue): Promise<SaleResult> {
+    return { transaction: await this.fail(txnId, 'INITIATED', 'system:risk', reason, { responseCode }, metadata), replayed: false };
+  }
+
+  /** Velocity rules. Returns the breached rule, or null. The duplicate-tap key is released on decline. */
+  private async velocityBreach(ctx: TerminalContext, panToken: string, amount: number): Promise<{ rule: string; dupKey?: string } | { rule: null; dupKey?: string }> {
+    const cfg = this.d.config;
+    if (!cfg.VELOCITY_ENABLED) return { rule: null };
+    const minute = Math.floor(Date.now() / 60_000);
+    const taps = await this.d.kv.incrWindow(`vel:rate:${ctx.terminal.id}:${minute}`, 90);
+    if (taps > cfg.VELOCITY_MAX_TAPS_PER_MINUTE) return { rule: 'VELOCITY_TERMINAL_RATE' };
+    const dupKey = `vel:dup:${ctx.terminal.id}:${sha256Hex(panToken)}:${amount}`;
+    if (!(await this.d.kv.setNx(dupKey, '1', cfg.VELOCITY_DUPLICATE_WINDOW_SECONDS))) return { rule: 'VELOCITY_DUPLICATE_TAP' };
+    return { rule: null, dupKey };
+  }
+
   // ───────────────────────────── sales ─────────────────────────────
 
   async createSale(ctx: TerminalContext, req: CreateSaleRequest): Promise<SaleResult> {
@@ -202,9 +241,9 @@ export class TransactionService {
     requestHash: string,
   ): Promise<SaleResult> {
     const { card } = req;
-    // Above the contactless CVM limit the kernel must have performed a CVM (PIN-on-glass or CDCVM).
-    if (BigInt(req.amountPoisha) > ctx.merchant.cvmLimitPoisha && card.cvm === 'NO_CVM') {
-      throw unprocessable('CVM_REQUIRED', 'Amount exceeds the contactless CVM limit: PIN or device verification required');
+    const arqcNonce = card.arqc && card.unpredictableNumber ? sha256Hex(`${card.arqc}:${card.unpredictableNumber}`) : null;
+    if (arqcNonce && (await this.d.db.transaction.findUnique({ where: { arqcNonce }, select: { id: true } }))) {
+      throw conflict('REPLAY_DETECTED', 'This card cryptogram was already used; tap again');
     }
 
     const stan = await this.nextStan(ctx.terminal.id);
@@ -227,6 +266,9 @@ export class TransactionService {
         applicationLabel: card.applicationLabel,
         tvr: card.tvr,
         cvm: card.cvm,
+        arqcNonce,
+        paymentMethod: card.walletType ? 'NFC_WALLET' : 'NFC_CARD',
+        switchRail: switchRailFor('CONTACTLESS', card.scheme),
         settlementCycle: settlementCycleFor('CONTACTLESS'),
         requestHash,
       },
@@ -234,8 +276,15 @@ export class TransactionService {
     );
     if (!('created' in inserted)) return inserted;
     const txn = inserted.created;
-    const actor = `terminal:${ctx.terminal.tid}`;
     const switchCtx = this.switchCtx(ctx, stan);
+
+    // Above the contactless CVM limit the kernel must have performed a CVM (PIN-on-glass or CDCVM).
+    if (BigInt(req.amountPoisha) > ctx.merchant.cvmLimitPoisha && card.cvm === 'NO_CVM') {
+      return this.declineLocally(txn.id, '55', 'CVM_REQUIRED', { cvmLimitPoisha: Number(ctx.merchant.cvmLimitPoisha) });
+    }
+    const velocity = await this.velocityBreach(ctx, card.panToken, req.amountPoisha);
+    if (velocity.rule) return this.declineLocally(txn.id, '59', velocity.rule);
+    const releaseDup = () => (velocity.dupKey ? this.d.kv.del(velocity.dupKey) : Promise.resolve());
 
     let resp: AuthResponse;
     try {
@@ -258,15 +307,18 @@ export class TransactionService {
           .reverse({ ...switchCtx, amount: poisha(req.amountPoisha), originalStan: stan, reason: 'TIMEOUT' })
           .then((r) => r.responseCode)
           .catch((err: Error) => `REVERSAL_ERROR:${err.message}`);
+        await releaseDup();
         return { transaction: await this.fail(txn.id, 'INITIATED', 'switch', 'ISSUER_TIMEOUT', { responseCode: '91' }, { reversal }), replayed: false };
       }
       if (e instanceof AcquirerUnavailableError) {
+        await releaseDup();
         return { transaction: await this.fail(txn.id, 'INITIATED', 'switch', 'SWITCH_UNAVAILABLE', { responseCode: '96' }), replayed: false };
       }
       throw e;
     }
 
     if (!resp.approved) {
+      await releaseDup();
       return {
         transaction: await this.fail(txn.id, 'INITIATED', 'switch', `DECLINED_${resp.responseCode}`, {
           responseCode: resp.responseCode,
@@ -280,10 +332,70 @@ export class TransactionService {
     return { transaction: captured, replayed: false };
   }
 
+  /** A shareable hosted-QR payment link. Settles like a Bangla QR sale once the customer pays. */
+  async createPaymentLink(ctx: TerminalContext, req: CreatePaymentLinkRequest): Promise<SaleResult & { url: string }> {
+    const requestHash = sha256Hex(stableStringify({ ...req, kind: 'PAYMENT_LINK' }));
+    const existing = await this.findByKey(ctx.terminal.id, req.idempotencyKey);
+    const res = existing
+      ? this.replayOrReject(existing, requestHash)
+      : await this.qrSale(ctx, { rail: 'BANGLA_QR', amountPoisha: req.amountPoisha, idempotencyKey: req.idempotencyKey }, requestHash, {
+          method: 'PAYMENT_LINK',
+          ttlSeconds: this.d.config.PAYMENT_LINK_TTL_SECONDS,
+          note: req.note,
+        });
+    return { ...res, url: `${this.d.config.PUBLIC_PAY_BASE_URL}/${res.transaction.qrReference}` };
+  }
+
+  /** Cash: recorded for the merchant's books only (no switch, no fees, no acquirer settlement). */
+  async createCashSale(ctx: TerminalContext, req: CreateCashSaleRequest): Promise<SaleResult> {
+    const requestHash = sha256Hex(stableStringify({ ...req, kind: 'CASH' }));
+    const existing = await this.findByKey(ctx.terminal.id, req.idempotencyKey);
+    if (existing) return this.replayOrReject(existing, requestHash);
+    if (req.tenderedPoisha !== undefined && req.tenderedPoisha < req.amountPoisha) {
+      throw unprocessable('TENDER_TOO_LOW', 'Cash tendered is less than the amount due');
+    }
+    const inserted = await this.insertInitiated(
+      {
+        type: 'SALE',
+        rail: 'CASH',
+        paymentMethod: 'CASH',
+        switchRail: 'CASH_LOCAL',
+        merchantId: ctx.merchant.id,
+        terminalId: ctx.terminal.id,
+        idempotencyKey: req.idempotencyKey,
+        amountPoisha: BigInt(req.amountPoisha),
+        batchNumber: ctx.terminal.batchNumber,
+        settlementCycle: 'NONE',
+        requestHash,
+      },
+      requestHash,
+    );
+    if (!('created' in inserted)) return inserted;
+    const t = inserted.created;
+    const actor = `terminal:${ctx.terminal.tid}`;
+    const done = await this.d.db.$transaction(async (tx) => {
+      const now = new Date();
+      await move(tx, t, 'AUTHORIZED', actor, { responseCode: '00', authorizedAt: now });
+      await move(tx, { id: t.id, state: 'AUTHORIZED' }, 'CAPTURED', actor, {
+        capturedAt: now,
+        mdrBps: 0,
+        vatBps: 0,
+        feePoisha: 0n,
+        vatPoisha: 0n,
+        netPoisha: BigInt(req.amountPoisha),
+        interchangePoisha: 0n,
+        schemeFeePoisha: 0n,
+      }, 'CASH_TENDERED', req.tenderedPoisha !== undefined ? { tenderedPoisha: req.tenderedPoisha, changePoisha: req.tenderedPoisha - req.amountPoisha } : undefined);
+      return tx.transaction.findUniqueOrThrow({ where: { id: t.id } });
+    });
+    return { transaction: done, replayed: false };
+  }
+
   private async qrSale(
     ctx: TerminalContext,
     req: Extract<CreateSaleRequest, { rail: 'BANGLA_QR' }>,
     requestHash: string,
+    opts: { method: PaymentMethod; ttlSeconds?: number; note?: string } = { method: 'BANGLA_QR' },
   ): Promise<SaleResult> {
     const cfg = this.d.config;
     const reference = newQrReference();
@@ -311,7 +423,10 @@ export class TransactionService {
         batchNumber: ctx.terminal.batchNumber,
         qrPayload,
         qrReference: reference,
-        qrExpiresAt: new Date(Date.now() + cfg.QR_TTL_SECONDS * 1000),
+        qrExpiresAt: new Date(Date.now() + (opts.ttlSeconds ?? cfg.QR_TTL_SECONDS) * 1000),
+        paymentLinkNote: opts.note,
+        paymentMethod: opts.method,
+        switchRail: 'NPSB',
         settlementCycle: settlementCycleFor('BANGLA_QR'),
         requestHash,
       },
@@ -413,6 +528,10 @@ export class TransactionService {
       if (t.batchNumber !== t.terminal.batchNumber) throw unprocessable('BATCH_CLOSED', 'Batch is closed: use a refund instead');
 
       const amount = fromDbBigInt(t.amountPoisha);
+      if (t.rail === 'CASH') {
+        await this.d.db.$transaction((tx) => move(tx, t, 'VOIDED', actor, { voidedAt: new Date() }, reason ?? 'VOID'));
+        return this.d.db.transaction.findUniqueOrThrow({ where: { id: t.id } });
+      }
       const resp = await this.d.acquirer.reverse({
         mid: t.merchant.mid,
         tid: t.terminal.tid,
@@ -487,7 +606,9 @@ export class TransactionService {
           aid: o.aid,
           applicationLabel: o.applicationLabel,
           originalTransactionId: o.id,
-          settlementCycle: 'T_PLUS_1',
+          paymentMethod: o.paymentMethod,
+          switchRail: o.switchRail,
+          settlementCycle: o.rail === 'CASH' ? 'NONE' : 'T_PLUS_1',
           requestHash,
         },
         requestHash,
@@ -496,7 +617,9 @@ export class TransactionService {
       const refundTxn = inserted.created;
 
       let resp: AuthResponse;
-      try {
+      if (o.rail === 'CASH') {
+        resp = { approved: true, responseCode: '00', rrn: '', authCode: '', acquirerRef: '' };
+      } else try {
         resp = await this.d.acquirer.refund({
           mid: original.merchant.mid,
           tid: terminal.tid,
@@ -504,7 +627,7 @@ export class TransactionService {
           stan,
           transmittedAt: new Date(),
           amount: poisha(req.amountPoisha),
-          rail: o.rail,
+          rail: o.rail as 'CONTACTLESS' | 'BANGLA_QR',
           originalRrn: o.rrn ?? '',
           panToken: o.panToken ?? undefined,
         });
@@ -519,14 +642,14 @@ export class TransactionService {
       const done = await this.d.db.$transaction(async (tx) => {
         const now = new Date();
         await move(tx, refundTxn, 'AUTHORIZED', actor, {
-          rrn: resp.rrn,
-          authCode: resp.authCode,
-          acquirerRef: resp.acquirerRef,
+          rrn: resp.rrn || null,
+          authCode: resp.authCode || null,
+          acquirerRef: resp.acquirerRef || null,
           responseCode: '00',
           authorizedAt: now,
         });
         await move(tx, { id: refundTxn.id, state: 'AUTHORIZED' }, 'CAPTURED', actor, { capturedAt: now, refundedAt: now }, req.reason);
-        await postJournal(tx, {
+        if (o.rail !== 'CASH') await postJournal(tx, {
           kind: 'REFUND',
           idempotencyKey: `refund:${refundTxn.id}`,
           description: `Refund of ${o.rrn}`,
@@ -568,7 +691,14 @@ export class TransactionService {
       terminalId: scope.terminalId,
       state: q.state,
       rail: q.rail,
+      paymentMethod: q.paymentMethod,
+      switchRail: q.switchRail,
+      scheme: q.scheme,
+      walletType: q.walletType,
       type: q.type,
+      OR: q.q
+        ? [{ panLast4: q.q }, { rrn: q.q }, { authCode: q.q.toUpperCase() }, { stan: q.q }, { qrReference: q.q }]
+        : undefined,
       initiatedAt: q.from || q.to ? { gte: q.from ? new Date(q.from) : undefined, lt: q.to ? new Date(q.to) : undefined } : undefined,
     };
     const rows = await this.d.db.transaction.findMany({
@@ -597,7 +727,7 @@ export class TransactionService {
           count: 0,
           amountPoisha: 0,
         });
-    const byRail = (rail: 'CONTACTLESS' | 'BANGLA_QR') =>
+    const byRail = (rail: 'CONTACTLESS' | 'BANGLA_QR' | 'CASH') =>
       rows
         .filter((r) => r.type === 'SALE' && r.rail === rail && (r.state === 'CAPTURED' || r.state === 'REFUNDED'))
         .reduce((a, r) => ({ count: a.count + r._count._all, amountPoisha: a.amountPoisha + fromDbBigInt(r._sum.amountPoisha ?? 0n) }), {
@@ -613,7 +743,7 @@ export class TransactionService {
       refunds,
       voids: pick('SALE', ['VOIDED']),
       failed: pick('SALE', ['FAILED']),
-      byRail: { CONTACTLESS: byRail('CONTACTLESS'), BANGLA_QR: byRail('BANGLA_QR') },
+      byRail: { CONTACTLESS: byRail('CONTACTLESS'), BANGLA_QR: byRail('BANGLA_QR'), CASH: byRail('CASH') },
       netAmountPoisha: sales.amountPoisha - refunds.amountPoisha,
     };
   }

@@ -31,3 +31,4 @@ android-app/.idea/
 .DS_Store
 .idea/
 .vscode/
+dump.rdb

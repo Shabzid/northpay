@@ -1,6 +1,17 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { AttestationSubmitRequest, CreateSaleRequest, RefundRequest, SendReceiptRequest, TxnListQuery, VoidRequest } from '@northpay/shared-types';
+import {
+  AttestationSubmitRequest,
+  CatalogItemInput,
+  CreateCashSaleRequest,
+  CreatePaymentLinkRequest,
+  CreateSaleRequest,
+  RefundRequest,
+  SendReceiptRequest,
+  TxnListQuery,
+  VoidRequest,
+} from '@northpay/shared-types';
+import { notFound } from '../lib/errors.js';
 import { terminalGuard } from '../auth/guards.js';
 import type { Services } from '../container.js';
 import { parse, txnDto } from './util.js';
@@ -28,6 +39,49 @@ export async function terminalRoutes(app: FastifyInstance, s: Services) {
     reply.header('idempotent-replayed', String(replayed)).code(replayed ? 200 : 201);
     return { transaction: txnDto(transaction), replayed };
   });
+
+  /** Cash is recorded (not authorised): it never touches the switch, so no attestation is needed. */
+  app.post('/v1/terminal/cash-sales', { preHandler: signed }, async (req, reply) => {
+    const { transaction, replayed } = await s.transactions.createCashSale(ctx(req), parse(CreateCashSaleRequest, req.body));
+    reply.header('idempotent-replayed', String(replayed)).code(replayed ? 200 : 201);
+    return { transaction: txnDto(transaction), replayed };
+  });
+
+  app.post('/v1/terminal/payment-links', { preHandler: payments }, async (req, reply) => {
+    const { transaction, replayed, url } = await s.transactions.createPaymentLink(ctx(req), parse(CreatePaymentLinkRequest, req.body));
+    reply.code(replayed ? 200 : 201);
+    return { transaction: txnDto(transaction), replayed, url };
+  });
+
+  /** NPSB Transaction Status Inquiry for a pending Bangla QR / payment link (polled by the QR screen). */
+  app.get('/v1/terminal/transactions/:id/tsi', { preHandler: signed }, async (req) => {
+    const { id } = parse(IdParam, req.params);
+    const t = await s.transactions.get(id, { terminalId: ctx(req).terminal.id });
+    if (t.rail !== 'BANGLA_QR') throw notFound('QR transaction');
+    const status = t.state === 'CAPTURED' || t.state === 'REFUNDED' ? 'PAID' : t.state === 'INITIATED' ? 'PENDING' : t.failureReason === 'QR_EXPIRED' ? 'EXPIRED' : 'FAILED';
+    return {
+      transactionId: t.id,
+      reference: t.qrReference,
+      status,
+      state: t.state,
+      rrn: t.rrn,
+      payerInstitution: t.qrPayerInstitution,
+      expiresAt: t.qrExpiresAt,
+      qrIncentiveEligible: t.qrIncentiveEligible,
+      checkedAt: new Date(),
+    };
+  });
+
+  // ── Item library (synced with the portal) ──
+  app.get('/v1/terminal/items', { preHandler: signed }, async (req) => s.catalog.list(ctx(req).merchant.id));
+  app.post('/v1/terminal/items', { preHandler: signed }, async (req, reply) => {
+    reply.code(201);
+    return s.catalog.create(ctx(req).merchant.id, parse(CatalogItemInput, req.body));
+  });
+  app.put('/v1/terminal/items/:id', { preHandler: signed }, async (req) =>
+    s.catalog.update(ctx(req).merchant.id, parse(IdParam, req.params).id, parse(CatalogItemInput.partial(), req.body)),
+  );
+  app.delete('/v1/terminal/items/:id', { preHandler: signed }, async (req) => s.catalog.remove(ctx(req).merchant.id, parse(IdParam, req.params).id));
 
   app.get('/v1/terminal/transactions', { preHandler: signed }, async (req) => {
     const r = await s.transactions.list({ terminalId: ctx(req).terminal.id }, parse(TxnListQuery, req.query));

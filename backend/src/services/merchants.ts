@@ -14,11 +14,14 @@ const ACTIVATION_CODE_TTL_MS = 7 * 24 * 3600_000;
  * can never be used to approve a merchant that skipped eKYC review.
  */
 export const MERCHANT_ACTIONS = {
-  approve: { from: 'PENDING', to: 'APPROVED' },
-  reject: { from: 'PENDING', to: 'REJECTED' },
-  suspend: { from: 'APPROVED', to: 'SUSPENDED' },
-  reinstate: { from: 'SUSPENDED', to: 'APPROVED' },
-} as const satisfies Record<string, { from: MerchantStatus; to: MerchantStatus }>;
+  approve: { from: ['PENDING', 'INFO_REQUESTED'], to: 'APPROVED' },
+  requestInfo: { from: ['PENDING'], to: 'INFO_REQUESTED' },
+  /** Merchant re-submits after uploading what was asked for. */
+  resubmit: { from: ['INFO_REQUESTED'], to: 'PENDING' },
+  reject: { from: ['PENDING', 'INFO_REQUESTED'], to: 'REJECTED' },
+  suspend: { from: ['APPROVED'], to: 'SUSPENDED' },
+  reinstate: { from: ['SUSPENDED'], to: 'APPROVED' },
+} as const satisfies Record<string, { from: readonly MerchantStatus[]; to: MerchantStatus }>;
 export type MerchantAction = keyof typeof MERCHANT_ACTIONS;
 
 export class MerchantService {
@@ -56,6 +59,7 @@ export class MerchantService {
               postalCode: req.postalCode,
               cardMdrBps: this.d.config.DEFAULT_CARD_MDR_BPS,
               qrMdrBps: this.d.config.DEFAULT_QR_MDR_BPS,
+              takapayMdrBps: this.d.config.DEFAULT_TAKAPAY_MDR_BPS,
               settlementAccounts: {
                 create: {
                   type: sa.type,
@@ -111,38 +115,52 @@ export class MerchantService {
     return m;
   }
 
-  async changeStatus(id: string, action: MerchantAction, actor: { id: string }, reason?: string): Promise<Omit<Merchant, 'ownerNidEncrypted'>> {
+  async changeStatus(id: string, action: MerchantAction, actor: { id: string; kind?: 'admin' | 'merchant-user' }, reason?: string): Promise<Omit<Merchant, 'ownerNidEncrypted'>> {
     const { from, to } = MERCHANT_ACTIONS[action];
     const m = await this.d.db.merchant.findUnique({ where: { id }, omit: MERCHANT_SAFE_OMIT });
     if (!m) throw notFound('Merchant');
-    if (m.status !== from) throw unprocessable('ILLEGAL_MERCHANT_TRANSITION', `Cannot ${action} a ${m.status} merchant`);
+    if (!(from as readonly MerchantStatus[]).includes(m.status)) throw unprocessable('ILLEGAL_MERCHANT_TRANSITION', `Cannot ${action} a ${m.status} merchant`);
 
     const data: Prisma.MerchantUpdateManyMutationInput & { approvedById?: string } = { status: to };
-    if (action === 'approve') Object.assign(data, { approvedAt: new Date(), approvedById: actor.id });
+    if (action === 'approve') Object.assign(data, { approvedAt: new Date(), approvedById: actor.id, infoRequestedReason: null });
+    if (action === 'requestInfo') Object.assign(data, { infoRequestedReason: reason });
     if (action === 'reinstate') Object.assign(data, { suspendedAt: null, suspendedReason: null });
     if (action === 'reject') Object.assign(data, { rejectionReason: reason });
     if (action === 'suspend') Object.assign(data, { suspendedAt: new Date(), suspendedReason: reason });
 
     const res = await this.d.db.merchant.updateMany({ where: { id, status: m.status }, data });
     if (res.count !== 1) throw conflict('STATE_CHANGED', 'Merchant status changed concurrently');
-    await this.audit(`admin:${actor.id}`, `MERCHANT_${action.toUpperCase()}`, id, { from: m.status, to, reason });
+    await this.audit(`${actor.kind ?? 'admin'}:${actor.id}`, `MERCHANT_${action.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}`, id, { from: m.status, to, reason });
     return this.d.db.merchant.findUniqueOrThrow({ where: { id }, omit: MERCHANT_SAFE_OMIT });
   }
 
   async updateMdr(id: string, cfg: MdrConfigUpdate, actor: { id: string }) {
-    const before = await this.d.db.merchant.findUnique({ where: { id }, select: { cardMdrBps: true, qrMdrBps: true, schemeMdrOverrides: true } });
+    const before = await this.d.db.merchant.findUnique({
+      where: { id },
+      select: { cardMdrBps: true, takapayMdrBps: true, qrMdrBps: true, schemeMdrOverrides: true, cvmLimitPoisha: true },
+    });
     if (!before) throw notFound('Merchant');
     const m = await this.d.db.merchant.update({
       where: { id },
       omit: MERCHANT_SAFE_OMIT,
-      data: { cardMdrBps: cfg.cardMdrBps, qrMdrBps: cfg.qrMdrBps, schemeMdrOverrides: cfg.schemeOverrides ?? undefined },
+      data: {
+        cardMdrBps: cfg.cardMdrBps,
+        takapayMdrBps: cfg.takapayMdrBps,
+        qrMdrBps: cfg.qrMdrBps,
+        schemeMdrOverrides: cfg.schemeOverrides ?? undefined,
+        cvmLimitPoisha: cfg.cvmLimitPoisha !== undefined ? BigInt(cfg.cvmLimitPoisha) : undefined,
+      },
     });
-    await this.audit(`admin:${actor.id}`, 'MERCHANT_MDR_UPDATED', id, { before, after: cfg } as unknown as Prisma.InputJsonValue);
+    const beforeJson = { ...before, cvmLimitPoisha: Number(before.cvmLimitPoisha) };
+    await this.audit(`admin:${actor.id}`, 'MERCHANT_MDR_UPDATED', id, { before: beforeJson, after: cfg } as unknown as Prisma.InputJsonValue);
     return m;
   }
 
-  /** Issue a terminal slot + one-time activation code for an approved merchant. */
-  async issueTerminal(merchantId: string, actor: { id: string }, label?: string) {
+  /**
+   * Issue a terminal slot + one-time activation code for an approved merchant. Used by the admin
+   * console and by the merchant portal's "Pair new phone" (actor "merchant-user:<id>").
+   */
+  async issueTerminal(merchantId: string, actor: string, label?: string) {
     const m = await this.d.db.merchant.findUnique({ where: { id: merchantId }, select: { status: true } });
     if (!m) throw notFound('Merchant');
     if (m.status !== 'APPROVED') throw unprocessable('MERCHANT_NOT_APPROVED', 'Terminals can only be issued to approved merchants');
@@ -158,7 +176,7 @@ export class MerchantService {
           },
           omit: { devicePublicKey: true },
         });
-        await this.d.db.auditLog.create({ data: { actor: `admin:${actor.id}`, action: 'TERMINAL_ISSUED', entity: 'Terminal', entityId: t.id } });
+        await this.d.db.auditLog.create({ data: { actor, action: 'TERMINAL_ISSUED', entity: 'Terminal', entityId: t.id } });
         return t;
       } catch (e) {
         if (!isUniqueViolation(e)) throw e;

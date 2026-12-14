@@ -4,10 +4,14 @@
  *   Admin console:   admin@northpay.local / NorthPay#Sandbox1
  *   Merchant portal: +8801711000001 / Merchant#Sandbox1
  *   Terminal activation (Android app): code DEMO2026, OTP printed by backend in sandbox
+ *
+ * Also seeds two weeks of activity on all 8 rails (see seed-activity.ts) on terminal NPT00000
+ * ("Front counter", already active), an item library, and merchants in every eKYC state.
  */
 import { PrismaClient } from '@prisma/client';
 import { encryptField, hashSecret, maskTail } from '../src/lib/crypto.js';
 import { merchantPayableCode, SYSTEM_ACCOUNTS } from '../src/ledger/accounts.js';
+import { seedActivity } from './seed-activity.js';
 
 const prisma = new PrismaClient();
 
@@ -50,6 +54,7 @@ async function main() {
       district: 'Dhaka',
       postalCode: '1205',
       cardMdrBps: 130,
+      takapayMdrBps: 90,
       qrMdrBps: 0,
       approvedAt: new Date(),
       approvedById: admin.id,
@@ -75,13 +80,27 @@ async function main() {
         },
       },
       terminals: {
-        create: {
+        create: [
+          {
+            tid: 'NPT00000',
+            label: 'Front counter',
+            status: 'ACTIVE',
+            activatedAt: new Date(Date.now() - 30 * 86_400_000),
+            deviceModel: 'Samsung Galaxy A55',
+            osVersion: 'Android 15',
+            appVersion: '1.0.0',
+            attestationStatus: 'PASS',
+            lastAttestedAt: new Date(),
+            lastSeenAt: new Date(),
+          },
+          {
           tid: 'NPT00001',
           label: 'Counter 1',
           status: 'PENDING_ACTIVATION',
           activationCode: 'DEMO2026',
           activationExpiresAt: new Date(Date.now() + 365 * 24 * 3600 * 1000),
-        },
+          },
+        ],
       },
     },
   });
@@ -117,7 +136,46 @@ async function main() {
     },
   });
 
-  for (const m of [approved, pending]) {
+  // ── More eKYC states for the admin queue ──
+  const extra = [
+    { mid: 'NP0000000000003', status: 'INFO_REQUESTED', legalName: 'Sylhet Pharmacy', tradeName: 'Sylhet Pharmacy', lic: 'TRAD/SCC/011223/2026', mobile: '+8801911000003', mcc: '5912', city: 'Sylhet', district: 'Sylhet', info: 'Drug licence copy missing' },
+    { mid: 'NP0000000000004', status: 'APPROVED', legalName: 'Khulna Fashion House', tradeName: 'Khulna Fashion', lic: 'TRAD/KCC/044556/2026', mobile: '+8801511000004', mcc: '5651', city: 'Khulna', district: 'Khulna' },
+    { mid: 'NP0000000000005', status: 'SUSPENDED', legalName: 'Rajshahi Electronics', tradeName: 'Raj Electronics', lic: 'TRAD/RCC/077889/2026', mobile: '+8801611000005', mcc: '5732', city: 'Rajshahi', district: 'Rajshahi', suspended: 'Chargeback ratio above 1%' },
+  ] as const;
+  const extras = [];
+  for (const e of extra) {
+    extras.push(
+      await prisma.merchant.upsert({
+        where: { tradeLicenseNo: e.lic },
+        update: {},
+        create: {
+          mid: e.mid,
+          status: e.status,
+          legalName: e.legalName,
+          tradeName: e.tradeName,
+          tradeLicenseNo: e.lic,
+          tinNo: '3' + e.mid.slice(-11),
+          ownerName: 'Sandbox Owner',
+          ownerNidEncrypted: encryptField('5555555555'),
+          ownerNidLast4: '5555',
+          mobile: e.mobile,
+          mcc: e.mcc,
+          addressLine: 'Main Road',
+          city: e.city,
+          district: e.district,
+          infoRequestedReason: 'info' in e ? e.info : null,
+          suspendedAt: 'suspended' in e ? new Date() : null,
+          suspendedReason: 'suspended' in e ? e.suspended : null,
+          approvedAt: e.status !== 'INFO_REQUESTED' ? new Date() : null,
+          settlementAccounts: {
+            create: { type: 'BANK', accountName: e.legalName, bankName: 'Sandbox Bank PLC', branchName: e.city, routingNumber: '123456789', accountNumberEncrypted: encryptField('2202000000' + e.mid.slice(-3)), accountNumberMasked: maskTail('2202000000' + e.mid.slice(-3)) },
+          },
+        },
+      }),
+    );
+  }
+
+  for (const m of [approved, pending, ...extras]) {
     const code = merchantPayableCode(m.mid);
     await prisma.ledgerAccount.upsert({
       where: { code },
@@ -126,6 +184,24 @@ async function main() {
     });
   }
 
+  if ((await prisma.catalogItem.count({ where: { merchantId: approved.id } })) === 0) {
+    await prisma.catalogItem.createMany({
+      data: [
+        { nameEn: 'Miniket Rice 5kg', nameBn: 'মিনিকেট চাল ৫ কেজি', pricePaisa: 42_000n, category: 'Grocery', tileColorHex: '#16A34A', isFavorite: true },
+        { nameEn: 'Soybean Oil 1L', nameBn: 'সয়াবিন তেল ১ লি', pricePaisa: 18_900n, category: 'Grocery', tileColorHex: '#CA8A04', isFavorite: true },
+        { nameEn: 'Red Lentils 1kg', nameBn: 'মসুর ডাল ১ কেজি', pricePaisa: 13_500n, category: 'Grocery', tileColorHex: '#DC2626' },
+        { nameEn: 'Milk Tea', nameBn: 'দুধ চা', pricePaisa: 2_000n, category: 'Drinks', tileColorHex: '#92400E', isFavorite: true },
+        { nameEn: 'Mineral Water 1L', nameBn: 'মিনারেল পানি', pricePaisa: 2_500n, category: 'Drinks', tileColorHex: '#2563EB' },
+        { nameEn: 'Hilsa (per kg)', nameBn: 'ইলিশ (প্রতি কেজি)', pricePaisa: 160_000n, category: 'Fresh', tileColorHex: '#0EA5E9', vatBps: 0 },
+        { nameEn: 'Detergent 500g', nameBn: 'ডিটারজেন্ট ৫০০ গ্রাম', pricePaisa: 9_500n, category: 'Household', tileColorHex: '#7C3AED', vatBps: 1500 },
+      ].map((i) => ({ ...i, merchantId: approved.id })),
+    });
+  }
+
+  const counter = await prisma.terminal.findUniqueOrThrow({ where: { tid: 'NPT00000' } });
+  const made = await seedActivity(prisma, approved.id, counter.id);
+
+  console.log(`Seeded ${made} sandbox transactions on NPT00000 across all 8 rails + cash`);
   console.log(
     `Seeded: admin=${admin.email}, merchants=[${approved.mid} APPROVED, ${pending.mid} PENDING], terminal NPT00001 (code DEMO2026)`,
   );

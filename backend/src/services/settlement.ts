@@ -128,7 +128,7 @@ export class SettlementService {
         },
       });
       const refunds = await tx.transaction.findMany({
-        where: { type: 'REFUND', settlementId: null, state: 'CAPTURED', capturedAt: { lt: end } },
+        where: { type: 'REFUND', settlementCycle: 'T_PLUS_1', settlementId: null, state: 'CAPTURED', capturedAt: { lt: end } },
       });
 
       const byMerchant = new Map<string, { sales: Transaction[]; refunds: Transaction[] }>();

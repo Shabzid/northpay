@@ -5,7 +5,9 @@ import type { Config } from './config.js';
 import { createPrisma } from './db.js';
 import { RedisKvStore } from './infra/kv.js';
 import { ConsoleNotifier } from './notifications/notifier.js';
+import { AnalyticsService } from './services/analytics.js';
 import { AuthService } from './services/auth.js';
+import { CatalogService } from './services/catalog.js';
 import type { Deps, Logger } from './services/deps.js';
 import { MerchantService } from './services/merchants.js';
 import { NotificationService } from './services/notifications.js';
@@ -24,6 +26,8 @@ export interface Services {
   settlement: SettlementService;
   notifications: NotificationService;
   reporting: ReportingService;
+  analytics: AnalyticsService;
+  catalog: CatalogService;
 }
 
 export function createDeps(config: Config, log: Logger, overrides: Partial<Deps> = {}): Deps {
@@ -56,5 +60,7 @@ export function createServices(deps: Deps): Services {
     settlement: new SettlementService(deps),
     notifications: new NotificationService(deps),
     reporting: new ReportingService(deps),
+    analytics: new AnalyticsService(deps),
+    catalog: new CatalogService(deps),
   };
 }

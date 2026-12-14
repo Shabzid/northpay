@@ -26,9 +26,10 @@ export interface Harness {
 
 const silent = { info() {}, warn() {}, error() {} };
 
-export async function createHarness(): Promise<Harness> {
+/** Velocity rules are off by default so unrelated suites can tap freely; api-spec turns them on. */
+export async function createHarness(env: Record<string, string> = {}): Promise<Harness> {
   const db = testPrisma();
-  const config = loadConfig({ ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL, NODE_ENV: 'test', SANDBOX_MODE: 'true' });
+  const config = loadConfig({ ...process.env, DATABASE_URL: process.env.TEST_DATABASE_URL, NODE_ENV: 'test', SANDBOX_MODE: 'true', VELOCITY_ENABLED: 'false', ...env });
   const acquirer = new SandboxAcquirerAdapter();
   const payout = new SandboxPayoutAdapter();
   const notifier = new InMemoryNotifier();
@@ -132,7 +133,7 @@ export class TerminalClient {
     };
   }
 
-  request(method: 'GET' | 'POST', url: string, payload?: unknown) {
+  request(method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: unknown) {
     const body = payload === undefined ? '' : JSON.stringify(payload);
     return this.h.app.inject({ method, url, headers: this.headers(method, url, body), payload: body || undefined });
   }

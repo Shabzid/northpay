@@ -44,6 +44,9 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
   app.post('/v1/admin/merchants/:id/approve', { preHandler: ops }, async (req) =>
     s.merchants.changeStatus(parse(IdParam, req.params).id, 'approve', { id: admin(req).sub }),
   );
+  app.post('/v1/admin/merchants/:id/request-info', { preHandler: ops }, async (req) =>
+    s.merchants.changeStatus(parse(IdParam, req.params).id, 'requestInfo', { id: admin(req).sub }, parse(MerchantDecisionRequest, req.body).reason),
+  );
   app.post('/v1/admin/merchants/:id/reject', { preHandler: ops }, async (req) =>
     s.merchants.changeStatus(parse(IdParam, req.params).id, 'reject', { id: admin(req).sub }, parse(MerchantDecisionRequest, req.body).reason),
   );
@@ -57,7 +60,7 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
     s.merchants.updateMdr(parse(IdParam, req.params).id, parse(MdrConfigUpdate, req.body), { id: admin(req).sub }),
   );
   app.post('/v1/admin/merchants/:id/terminals', { preHandler: ops }, async (req, reply) => {
-    const t = await s.merchants.issueTerminal(parse(IdParam, req.params).id, { id: admin(req).sub }, parse(IssueTerminalRequest, req.body ?? {}).label);
+    const t = await s.merchants.issueTerminal(parse(IdParam, req.params).id, `admin:${admin(req).sub}`, parse(IssueTerminalRequest, req.body ?? {}).label);
     reply.code(201);
     return t;
   });
@@ -83,6 +86,17 @@ export async function adminRoutes(app: FastifyInstance, s: Services) {
   });
   app.post('/v1/admin/settlements/run', { preHandler: ops }, async (req) =>
     s.settlement.runCardSettlement(parse(SettlementRunRequest, req.body).businessDate),
+  );
+  /** Spec alias: clearing + T+1 card settlement for a business date. */
+  app.post('/v1/admin/clearing/run', { preHandler: ops }, async (req) =>
+    s.settlement.runCardSettlement(parse(SettlementRunRequest, req.body).businessDate),
+  );
+  app.get('/v1/admin/clearing/summary', { preHandler: guard }, async (req) => {
+    const q = parse(StatsQuery.extend({ merchantId: z.uuid().optional() }), req.query);
+    return s.analytics.clearingSummary(q, q.merchantId);
+  });
+  app.get('/v1/admin/risk/velocity-alerts', { preHandler: guard }, async (req) =>
+    s.analytics.velocityAlerts(parse(z.object({ sinceHours: z.coerce.number().int().min(1).max(720).default(24) }), req.query).sinceHours),
   );
   app.post('/v1/admin/settlements/retry', { preHandler: ops }, async () => s.settlement.retryPayouts());
   app.get('/v1/admin/settlements', { preHandler: guard }, async (req) =>
