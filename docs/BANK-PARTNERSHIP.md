@@ -52,4 +52,4 @@ Bangladesh under the bank's licence and Bangladesh Bank approval.
 Sandbox platform complete (Phases 1–5); no real money processed yet, no live
 merchants, no revenue claimed. The pilot above is the path from sandbox to launch.
 
-**Contact:** Abu Samet Ibna Haque, Founder — *(add official email/phone)*
+**Contact:** Abu Samet Ibna Haque, Founder — abusamet10@gmail.com · Phone/WhatsApp +880 1761-617876 · Dhaka, Bangladesh

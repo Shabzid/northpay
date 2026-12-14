@@ -53,3 +53,6 @@ extra hardware.
 - Licensing/certification timeline → partner-bank model, compliance checklist ready.
 - Merchant trust → bank-branded launch, transparent settlement, T+1.
 - Fraud/chargebacks → velocity rules, device attestation, kill switch, dispute SLA tooling.
+
+## 10. Contact
+Abu Samet Ibna Haque, Founder — abusamet10@gmail.com · Phone/WhatsApp +880 1761-617876 · Dhaka, Bangladesh

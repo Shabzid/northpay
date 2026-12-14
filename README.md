@@ -146,7 +146,7 @@ We are looking for:
   University, Bangladesh); real-estate and digital-services operator in Dhaka;
   builder of True North Digital.
 
-Contact: *(add official email / phone before sharing externally)*
+Contact: Abu Samet Ibna Haque, Founder — abusamet10@gmail.com · Phone/WhatsApp +880 1761-617876 · Dhaka, Bangladesh
 
 ## Demo disclaimer
 

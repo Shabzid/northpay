@@ -29,5 +29,5 @@
   contains sandbox placeholders only.
 
 ## Reporting
-Security issues: contact the founder directly *(add official security email)*.
+Security issues: contact the founder directly — Abu Samet Ibna Haque, Founder — abusamet10@gmail.com · Phone/WhatsApp +880 1761-617876 · Dhaka, Bangladesh.
 Please do not open public issues for vulnerabilities.
