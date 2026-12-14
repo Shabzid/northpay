@@ -53,3 +53,6 @@ Sandbox platform complete (Phases 1–5); no real money processed yet, no live
 merchants, no revenue claimed. The pilot above is the path from sandbox to launch.
 
 **Contact:** Abu Samet Ibna Haque, Founder — abusamet10@gmail.com · Phone/WhatsApp +880 1761-617876 · Dhaka, Bangladesh
+
+---
+Branding: blue / white / yellow — "No POS Machine Needed" (see `branding/`). LinkedIn: https://www.linkedin.com/company/northpay-bd/ · Contact: Abu Samet Ibna Haque, Founder — abusamet10@gmail.com · +880 1761-617876

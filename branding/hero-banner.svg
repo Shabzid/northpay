@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#050B1F"/><stop offset="1" stop-color="#0A2A6B"/></linearGradient></defs>
-<rect width="1200" height="420" fill="url(#g)"/>
-<circle cx="980" cy="210" r="150" fill="none" stroke="#0B5FFF" stroke-width="3" opacity="0.5"/>
-<circle cx="980" cy="210" r="105" fill="none" stroke="#0B5FFF" stroke-width="3" opacity="0.8"/>
-<path d="M940 260 v-70 m0 0 l-28 28 m28-28 l28 28" stroke="#fff" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="80" y="150" font-family="Arial,Helvetica,sans-serif" font-size="84" font-weight="bold" fill="#ffffff">North<tspan fill="#2E8CFF">Pay</tspan></text>
-<text x="84" y="220" font-family="Arial,Helvetica,sans-serif" font-size="40" fill="#DCE9FF">Turn Your Phone Into a</text>
-<text x="84" y="272" font-family="Arial,Helvetica,sans-serif" font-size="40" fill="#DCE9FF">Payment Terminal</text>
-<text x="84" y="340" font-family="Arial,Helvetica,sans-serif" font-size="26" fill="#8FB6FF">Tap. Pay. Done. · SoftPOS + Bangla QR for Bangladesh</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#003B8F"/><stop offset="1" stop-color="#0077D9"/></linearGradient></defs><rect width="1200" height="300" fill="url(#g)"/><text x="70" y="135" font-family="Arial,Helvetica,sans-serif" font-size="92" font-weight="bold" fill="#ffffff">North<tspan fill="#FFC400">Pay</tspan></text><text x="74" y="195" font-family="Arial,Helvetica,sans-serif" font-size="34" fill="#ffffff">Bangladesh's Next-Gen SoftPOS</text><text x="74" y="240" font-family="Arial,Helvetica,sans-serif" font-size="30" fill="#DCEEFF">Tap to Pay on Any NFC Smartphone · No POS Machine Needed</text><circle cx="1020" cy="150" r="78" fill="none" stroke="#FFC400" stroke-width="6"/><path d="M985 185 a50 50 0 0 1 70 0 M1000 165 a28 28 0 0 1 40 0" stroke="#FFC400" stroke-width="8" fill="none" stroke-linecap="round"/></svg>

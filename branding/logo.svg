@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140">
-<path d="M24 112 V34 L92 94 V34" stroke="#0B5FFF" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M92 34 l-19 19 m19-19 l19 19" stroke="#0B5FFF" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<text x="140" y="96" font-family="Arial,Helvetica,sans-serif" font-size="64" font-weight="bold" fill="#111827">North<tspan fill="#0B5FFF">Pay</tspan></text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 140"><path d="M24 112 V34 L92 94 V34" stroke="#0057B8" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M92 34 l-19 19 m19-19 l19 19" stroke="#0057B8" stroke-width="14" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M112 42 a34 34 0 0 1 18 24 M124 30 a52 52 0 0 1 26 36" stroke="#FFC400" stroke-width="8" fill="none" stroke-linecap="round"/><text x="165" y="96" font-family="Arial,Helvetica,sans-serif" font-size="64" font-weight="bold" fill="#0057B8">North<tspan fill="#E8A800">Pay</tspan></text></svg>

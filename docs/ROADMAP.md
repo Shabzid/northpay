@@ -21,3 +21,5 @@
 - iOS Tap to Pay (subject to Apple entitlement + partner readiness)
 - Merchant lending referrals based on settlement history (bank-led)
 - Cross-border acceptance for tourists / NRB-focused corridors (subject to regulation)
+- ✅ MFA two-step sign-in merged into `main` (PR #2)
+- ✅ Brand identity Dec 2026: blue/white/yellow banner + "No POS Machine Needed" poster (`branding/`); LinkedIn page live: https://www.linkedin.com/company/northpay-bd/

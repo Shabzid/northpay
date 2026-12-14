@@ -1,6 +1,8 @@
 # NorthPay — Investor & Bank Pitch Outline
 
-**Tagline:** Tap. Pay. Done.
+**Tagline:** Tap. Pay. Done. — No POS Machine Needed.
+**LinkedIn:** https://www.linkedin.com/company/northpay-bd/
+**Branding:** blue / white / yellow (see `branding/`)
 **One-liner:** NorthPay turns any NFC Android phone into a payment terminal for
 Bangladeshi merchants — contactless cards, Bangla QR, and payment links, with no
 extra hardware.
@@ -25,9 +27,10 @@ extra hardware.
   Bangladesh Bank approval. No traction or revenue claimed.
 
 ## 4. Market
-- Large cash-heavy merchant base; mobile-wallet users in tens of millions;
-  card terminals cover only a small share of outlets. *(Insert sourced figures
-  with citations before external use.)*
+- 9.63 lakh Bangla QR merchants (end-2025); Tk 2,700 crore Bangla QR volume in
+  2025; Bangla QR mandatory for merchants from 1 July 2026.
+- ~161k POS terminals nationwide (Sep 2026), ~90% urban; 239M MFS accounts.
+  (Bangladesh Bank Payment Systems Report 2025; national press.)
 - Beachhead: Dhaka cafés, pharmacies, grocery/fashion retail, f-commerce sellers.
 
 ## 5. Business model
@@ -43,7 +46,10 @@ extra hardware.
 ## 7. The ask
 - **Bank partner:** sponsor/acquirer partnership + pilot (see BANK-PARTNERSHIP.md).
 - **Seed round:** certification (MPoC kernel), compliance, pilot operations,
-  merchant acquisition. *(Amount and use-of-funds to be finalised by founder.)*
+  merchant acquisition. Scenarios (TBD by founder): Pilot Tk 1.5 crore,
+  Pre-seed Tk 3 crore, Seed Tk 6 crore. Use of funds placeholder: product &
+  MPoC 35%, merchant acquisition 25%, bank integration/compliance 20%,
+  team/ops 15%, working capital 5%.
 
 ## 8. Team
 - Abu Samet Ibna Haque — Founder. BBA International Business (IUB); Dhaka

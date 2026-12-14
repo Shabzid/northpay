@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="branding/hero-banner.svg" alt="NorthPay — Turn Your Phone Into a Payment Terminal" width="100%">
+  <img src="branding/hero-banner.svg" alt="NorthPay — Bangladesh's Next-Gen SoftPOS · Tap to Pay on Any NFC Smartphone" width="100%">
 </p>
 
 <p align="center">
@@ -8,7 +8,7 @@
 
 <h1 align="center">NorthPay</h1>
 
-<p align="center"><strong>Tap. Pay. Done.</strong></p>
+<p align="center"><strong>Tap. Pay. Done. — No POS Machine Needed.</strong></p>
 
 <p align="center">
   SoftPOS (Tap-to-Phone) + Bangla QR merchant acceptance platform for Bangladesh.<br>
@@ -55,7 +55,7 @@ NorthPay lets a merchant accept payments on the phone they already own:
 | **4 — Portal** | Next.js merchant portal (overview, transactions, refund/void, settlement statements CSV/PDF, items, terminal pairing) + acquirer/admin console (eKYC, pricing, terminal fleet, velocity alerts, clearing, disputes with SLA) + public `/pay/[reference]` page |
 | **5 — Docs & demo** | Architecture, MPoC integration guide, Bangladesh compliance checklist, spec audit, end-to-end sandbox demo |
 
-Plus: two-step sign-in (MFA) for admin and merchant logins (`claude/mfa-logins` branch).
+Plus: two-step sign-in (MFA) for admin and merchant logins — merged into `main` (PR #2).
 
 **Testing:** shared-types 78 + backend 150 tests pass (integration tests on Postgres/Redis);
 portal lint, typecheck, and build pass with zero errors.
@@ -175,6 +175,16 @@ accepted for both; production refuses to start with `SANDBOX_FIXED_OTP` set.
 
 
 ---
+
+
+## Branding
+
+Current brand identity (Dec 2026): **blue / white / yellow** — white "North" +
+yellow "Pay" on blue, N-arrow with NFC waves. Master assets:
+`branding/northpay-banner-wide.jpg` (wide banner, "Bangladesh's Next-Gen
+SoftPOS") and `branding/northpay-poster-no-pos-machine.jpg` (square poster,
+"No POS Machine Needed"). SVG recreations in `branding/` follow the same
+palette for GitHub rendering. LinkedIn: https://www.linkedin.com/company/northpay-bd/
 
 <p align="center"><img src="branding/logo.svg" alt="NorthPay" width="220"></p>
 <p align="center"><em>NorthPay — Tap. Pay. Done.</em></p>
