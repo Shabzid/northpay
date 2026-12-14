@@ -49,9 +49,10 @@ function luhnValid(digits: string): boolean {
   return sum % 10 === 0;
 }
 
-const PAN_CANDIDATE = /(?<!\d)\d{13,19}(?!\d)/g;
+// Not glued to letters/digits: identifiers like MID "NP0000000000001" are not PANs.
+const PAN_CANDIDATE = /(?<![\dA-Za-z])\d{13,19}(?![\dA-Za-z])/g;
 /** Track 2 equivalent: PAN 'D' or '=' YYMM service-code ... (EMV tag 57 rendered as hex/ascii). */
-const TRACK2_CANDIDATE = /(?<!\d)\d{13,19}[=D]\d{4}\d{3}/gi;
+const TRACK2_CANDIDATE = /(?<![\dA-Za-z])\d{13,19}[=D]\d{4}\d{3}/gi;
 
 /** Heuristic detector used by log redaction and tests to catch accidental card data leaks. */
 export function containsSensitiveCardData(text: string): boolean {

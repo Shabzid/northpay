@@ -30,6 +30,11 @@ describe('sensitive data detection & redaction', () => {
     expect(containsSensitiveCardData('rrn=434812345678 stan=000123 auth=A1B2C3')).toBe(false);
     expect(containsSensitiveCardData('ref 4111111111111112')).toBe(false);
   });
+  it('does not flag merchant/terminal identifiers glued to letters', () => {
+    // 4111111111111111 is Luhn-valid but here it is part of an alphanumeric identifier
+    expect(containsSensitiveCardData('MID NP4111111111111111 TID NP123456')).toBe(false);
+    expect(containsSensitiveCardData(`pan:${VISA_TEST_PAN},`)).toBe(true);
+  });
   it('redacts PAN from log lines', () => {
     const out = redactCardData(`tap ok pan=${VISA_TEST_PAN} rrn=434812345678`);
     expect(out).toBe('tap ok pan=[REDACTED_PAN] rrn=434812345678');

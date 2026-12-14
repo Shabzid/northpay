@@ -79,6 +79,13 @@ export const MerchantRegistrationRequest = z.object({
   district: z.string().min(2).max(40),
   postalCode: z.string().regex(/^\d{4}$/).optional(),
   settlementAccount: SettlementAccountInput,
+  /** Portal password for the owner account (min 10 chars, letters + digits). */
+  password: z
+    .string()
+    .min(10)
+    .max(128)
+    .regex(/[A-Za-z]/, 'Password needs a letter')
+    .regex(/\d/, 'Password needs a digit'),
 });
 export type MerchantRegistrationRequest = z.infer<typeof MerchantRegistrationRequest>;
 
@@ -149,3 +156,74 @@ export const MdrConfigUpdate = z.object({
 });
 export type MdrConfigUpdate = z.infer<typeof MdrConfigUpdate>;
 
+
+// ─────────────────────────── Auth ───────────────────────────
+export const AdminLoginRequest = z.object({ email: z.email(), password: z.string().min(1).max(128) });
+export type AdminLoginRequest = z.infer<typeof AdminLoginRequest>;
+
+export const MerchantLoginRequest = z.object({ mobile: BdMobile, password: z.string().min(1).max(128) });
+export type MerchantLoginRequest = z.infer<typeof MerchantLoginRequest>;
+
+// ─────────────────────────── Terminal provisioning ───────────────────────────
+export const ActivationOtpRequest = z.object({ activationCode: z.string().regex(/^[A-Z0-9]{8}$/) });
+export type ActivationOtpRequest = z.infer<typeof ActivationOtpRequest>;
+
+export const AttestationSubmitRequest = z.object({ integrityToken: z.string().min(1) });
+export type AttestationSubmitRequest = z.infer<typeof AttestationSubmitRequest>;
+
+export const IssueTerminalRequest = z.object({ label: z.string().min(1).max(60).optional() });
+export type IssueTerminalRequest = z.infer<typeof IssueTerminalRequest>;
+
+// ─────────────────────────── Receipts & notifications ───────────────────────────
+export const ReceiptChannel = z.enum(['SMS', 'WHATSAPP', 'EMAIL']);
+export const SendReceiptRequest = z
+  .object({ channel: ReceiptChannel, to: z.string().min(3).max(254), locale: z.enum(['en', 'bn']).default('en') })
+  .superRefine((v, ctx) => {
+    const ok = v.channel === 'EMAIL' ? z.email().safeParse(v.to).success : BdMobile.safeParse(v.to).success;
+    if (!ok) ctx.addIssue({ code: 'custom', path: ['to'], message: `Invalid recipient for ${v.channel}` });
+  })
+  // SMS / WhatsApp gateways get E.164 (+8801XXXXXXXXX).
+  .transform((v) => (v.channel === 'EMAIL' ? v : { ...v, to: BdMobile.parse(v.to) }));
+export type SendReceiptRequest = z.infer<typeof SendReceiptRequest>;
+
+// ─────────────────────────── Merchant / admin operations ───────────────────────────
+export const MerchantDecisionRequest = z.object({ reason: z.string().min(3).max(500) });
+export type MerchantDecisionRequest = z.infer<typeof MerchantDecisionRequest>;
+
+export const TxnListQuery = z.object({
+  from: z.iso.datetime().optional(),
+  to: z.iso.datetime().optional(),
+  state: z.enum(['INITIATED', 'AUTHORIZED', 'CAPTURED', 'VOIDED', 'REFUNDED', 'FAILED']).optional(),
+  rail: z.enum(['CONTACTLESS', 'BANGLA_QR']).optional(),
+  type: z.enum(['SALE', 'REFUND']).optional(),
+  merchantId: z.uuid().optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  cursor: z.uuid().optional(),
+});
+export type TxnListQuery = z.infer<typeof TxnListQuery>;
+
+export const SettlementRunRequest = z.object({
+  businessDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type SettlementRunRequest = z.infer<typeof SettlementRunRequest>;
+
+export const CreateDisputeRequest = z.object({
+  transactionId: z.uuid(),
+  reasonCode: z.string().min(1).max(10),
+  reason: z.string().min(3).max(200),
+  amountPoisha: PoishaAmount,
+  respondBy: z.iso.datetime(),
+});
+export type CreateDisputeRequest = z.infer<typeof CreateDisputeRequest>;
+
+export const DisputeResponseRequest = z.object({ response: z.string().min(3).max(2000) });
+export type DisputeResponseRequest = z.infer<typeof DisputeResponseRequest>;
+
+export const ResolveDisputeRequest = z.object({ outcome: z.enum(['WON', 'LOST', 'CLOSED']) });
+export type ResolveDisputeRequest = z.infer<typeof ResolveDisputeRequest>;
+
+export const StatsQuery = z.object({
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+});
+export type StatsQuery = z.infer<typeof StatsQuery>;

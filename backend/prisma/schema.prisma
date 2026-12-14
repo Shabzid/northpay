@@ -556,3 +556,32 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([createdAt])
 }
+
+enum NotificationChannel {
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+enum NotificationStatus {
+  SENT
+  FAILED
+}
+
+/// Dispatch log. Bodies are never stored (they can contain OTPs); recipient is masked.
+model Notification {
+  id              String              @id @default(uuid()) @db.Uuid
+  channel         NotificationChannel
+  template        String              @db.VarChar(40)
+  recipientMasked String              @db.VarChar(80)
+  status          NotificationStatus
+  provider        String              @db.VarChar(40)
+  providerRef     String?             @db.VarChar(120)
+  error           String?
+  transactionId   String?             @db.Uuid
+  merchantId      String?             @db.Uuid
+  createdAt       DateTime            @default(now())
+
+  @@index([transactionId])
+  @@index([merchantId, createdAt])
+}
